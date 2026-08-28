@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Torneo Fútbol Sala - Zona Centro | Control de Resultados</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 20px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        header h1 {
+            font-size: 2em;
+            color: #00d4ff;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        header h2 {
+            font-size: 1.2em;
+            color: #aaa;
+            margin-bottom: 5px;
+        }
+
+        header .info {
+            color: #888;
+            font-size: 0.95em;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s;
+            background: rgba(255,255,255,0.1);
+            color: #ccc;
+        }
+
+        .tab-btn:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .tab-btn.active {
+            background: #00d4ff;
+            color: #1a1a2e;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .match-card {
+            background: rgba(255,255,255,0.07);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s;
+        }
+
+        .match-card:hover {
+            border-color: rgba(0, 212, 255, 0.3);
+            box-shadow: 0 4px 20px rgba(0, 212, 255, 0.1);
+        }
+
+        .match-card.completed {
+            border-left: 4px solid #00e676;
+        }
+
+        .match-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .match-number {
+            background: #00d4ff;
+            color: #1a1a2e;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .match-category {
+            background: rgba(255, 152, 0, 0.2);
+            color: #ff9800;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .match-time {
+            color: #888;
+            font-size: 0.9em;
+        }
+
+        .match-body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .team {
+            flex: 1;
+            min-width: 200px;
+            text-align: center;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+        }
+
+        .team-name {
+            font-size: 1.1em;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .team-cdi {
+            color: #888;
+            font-size: 0.85em;
+        }
+
+        .vs-badge {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #ff5252;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        .score-inputs {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 15px;
+            justify-content: center;
+        }
+
+        .score-input {
+            width: 70px;
+            height: 50px;
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            background: rgba(0,0,0,0.3);
+            color: #fff;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .score-input:focus {
+            border-color: #00d4ff;
+        }
+
+        .score-separator {
+            font-size: 1.5em;
+            color: #888;
+        }
+
+        .btn-save {
+            display: block;
+            margin: 15px auto 0;
+            padding: 10px 30px;
+            background: #00e676;
+            color: #1a1a2e;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-save:hover {
+            background: #00c853;
+            transform: scale(1.05);
+        }
+
+        .btn-save.saved {
+            background: #4caf50;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .status-pending {
+            background: rgba(255, 152, 0, 0.2);
+            color: #ff9800;
+        }
+
+        .status-completed {
+            background: rgba(0, 230, 118, 0.2);
+            color: #00e676;
+        }
+
+        /* Tabla de posiciones */
+        .standings-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .standings-table th {
+            background: rgba(0, 212, 255, 0.2);
+            padding: 15px 10px;
+            text-align: center;
+            font-size: 0.9em;
+            color: #00d4ff;
+        }
+
+        .standings-table td {
+            padding: 12px 10px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .standings-table tr:hover {
+            background: rgba(255,255,255,0.05);
+        }
+
+        .category-filter {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 20px;
+            background: transparent;
+            color: #ccc;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background: #00d4ff;
+            color: #1a1a2e;
+            border-color: #00d4ff;
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            background: rgba(255,255,255,0.07);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .summary-card .number {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+
+        .summary-card .label {
+            color: #888;
+            margin-top: 5px;
+        }
+
+        .btn-reset {
+            padding: 10px 20px;
+            background: #ff5252;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+
+        .btn-reset:hover {
+            background: #ff1744;
+        }
+
+        .btn-export {
+            padding: 10px 20px;
+            background: #2196F3;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            margin-top: 20px;
+            margin-left: 10px;
+            transition: all 0.3s;
+        }
+
+        .btn-export:hover {
+            background: #1976D2;
+        }
+
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 1.4em;
+            }
+
+            .match-body {
+                flex-direction: column;
+            }
+
+            .team {
+                width: 100%;
+            }
+
+            .vs-badge {
+                transform: rotate(90deg);
+            }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #00e676;
+            color: #1a1a2e;
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-weight: bold;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚽ Torneo de Fútbol Sala</h1>
+            <h2>Zona Centro - Cluster JS/JB</h2>
+            <p class="info">Cancha Municipal de Cojutepeque | Jornada 1/2 | 29/8/26</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('partidos')">📋 Partidos</button>
+            <button class="tab-btn" onclick="showTab('posiciones')">🏆 Posiciones</button>
+            <button class="tab-btn" onclick="showTab('resumen')">📊 Resumen</button>
+        </div>
+
+        <!-- TAB PARTIDOS -->
+        <div id="tab-partidos" class="tab-content active">
+            <div class="category-filter">
+                <button class="filter-btn active" onclick="filterCategory('all')">Todos</button>
+                <button class="filter-btn" onclick="filterCategory('U13')">U13</button>
+                <button class="filter-btn" onclick="filterCategory('U15')">U15</button>
+                <button class="filter-btn" onclick="filterCategory('U17')">U17</button>
+                <button class="filter-btn" onclick="filterCategory('U19')">U19</button>
+            </div>
+            <div id="matches-container"></div>
+        </div>
+
+        <!-- TAB POSICIONES -->
+        <div id="tab-posiciones" class="tab-content">
+            <div class="category-filter">
+                <button class="filter-btn active" onclick="filterStandings('all')">Todos</button>
+                <button class="filter-btn" onclick="filterStandings('U13')">U13</button>
+                <button class="filter-btn" onclick="filterStandings('U15')">U15</button>
+                <button class="filter-btn" onclick="filterStandings('U17')">U17</button>
+                <button class="filter-btn" onclick="filterStandings('U19')">U19</button>
+            </div>
+            <div id="standings-container"></div>
+        </div>
+
+        <!-- TAB RESUMEN -->
+        <div id="tab-resumen" class="tab-content">
+            <div class="summary-cards" id="summary-cards"></div>
+            <div id="results-list"></div>
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="btn-export" onclick="exportResults()">📥 Exportar Resultados</button>
+                <button class="btn-reset" onclick="resetAll()">🗑️ Reiniciar Todo</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">✅ Resultado guardado</div>
+
+    <script>
+        const matches = [
+            { id: 1, category: 'U17', time: '8:00 - 8:25', home: { cdi: 12, name: 'Puerta de Bendición' }, away: { cdi: 19, name: 'Emanuelitos' } },
+            { id: 2, category: 'U15', time: '8:25 - 8:50', home: { cdi: 19, name: 'Emanuelitos' }, away: { cdi: 974, name: 'Casa del Alfarero' } },
+            { id: 3, category: 'U13', time: '8:50 - 9:15', home: { cdi: 12, name: 'Puerta de Bendición' }, away: { cdi: 835, name: 'Koinonia Lugar de Bendición' } },
+            { id: 4, category: 'U17', time: '9:15 - 9:40', home: { cdi: 888, name: 'Mensajeros de Misericordia' }, away: { cdi: 947, name: 'Mensajeros de Esperanza' } },
+            { id: 5, category: 'U15', time: '9:40 - 10:05', home: { cdi: 12, name: 'Puerta de Bendición' }, away: { cdi: 5, name: 'Oasis de Salvación' } },
+            { id: 6, category: 'U17', time: '10:05 - 10:30', home: { cdi: 723, name: 'La Hermosa' }, away: { cdi: 12, name: 'Puerta de Bendición' } },
+            { id: 7, category: 'U15', time: '10:30 - 10:55', home: { cdi: 5, name: 'Oasis de Salvación' }, away: { cdi: 19, name: 'Emanuelitos' } },
+            { id: 8, category: 'U19', time: '10:55 - 11:20', home: { cdi: 835, name: 'Koinonia Lugar de Bendición' }, away: { cdi: 974, name: 'Casa del Alfarero' } },
+            { id: 9, category: 'U13', time: '11:20 - 11:45', home: { cdi: 974, name: 'Casa del Alfarero' }, away: { cdi: 5, name: 'Oasis de Salvación' } },
+            { id: 10, category: 'U17', time: '11:45 - 12:10', home: { cdi: 19, name: 'Emanuelitos' }, away: { cdi: 888, name: 'Mensajeros de Misericordia' } },
+            { id: 11, category: 'U15', time: '12:10 - 12:35', home: { cdi: 12, name: 'Puerta de Bendición' }, away: { cdi: 974, name: 'Casa del Alfarero' } },
+            { id: 12, category: 'U17', time: '12:35 - 1:00', home: { cdi: 947, name: 'Mensajeros de Esperanza' }, away: { cdi: 723, name: 'La Hermosa' } }
+        ];
+
+        let results = JSON.parse(localStorage.getItem('tournamentResults') || '{}');
+        let currentFilter = 'all';
+        let currentStandingsFilter = 'all';
+
+        function renderMatches() {
+            const container = document.getElementById('matches-container');
+            container.innerHTML = '';
+
+            const filtered = currentFilter === 'all' ? matches : matches.filter(m => m.category === currentFilter);
+
+            filtered.forEach(match => {
+                const result = results[match.id] || {};
+                const isCompleted = result.homeScore !== undefined && result.awayScore !== undefined;
+
+                const card = document.createElement('div');
+                card.className = `match-card ${isCompleted ? 'completed' : ''}`;
+                card.innerHTML = `
+                    <div class="match-header">
+                        <span class="match-number">Partido ${match.id}</span>
+                        <span class="match-category">${match.category}</span>
+                        <span class="match-time">🕐 ${match.time}</span>
+                        <span class="status-badge ${isCompleted ? 'status-completed' : 'status-pending'}">
+                            ${isCompleted ? '✅ Completado' : '⏳ Pendiente'}
+                        </span>
+                    </div>
+                    <div class="match-body">
+                        <div class="team">
+                            <div class="team-name">${match.home.name}</div>
+                            <div class="team-cdi">CDI: ${match.home.cdi}</div>
+                        </div>
+                        <div class="vs-badge">VS</div>
+                        <div class="team">
+                            <div class="team-name">${match.away.name}</div>
+                            <div class="team-cdi">CDI: ${match.away.cdi}</div>
+                        </div>
+                    </div>
+                    <div class="score-inputs">
+                        <input type="number" min="0" class="score-input" id="home-${match.id}" 
+                               value="${result.homeScore !== undefined ? result.homeScore : ''}" 
+                               placeholder="0">
+                        <span class="score-separator">-</span>
+                        <input type="number" min="0" class="score-input" id="away-${match.id}" 
+                               value="${result.awayScore !== undefined ? result.awayScore : ''}" 
+                               placeholder="0">
+                    </div>
+                    <button class="btn-save" onclick="saveResult(${match.id})">
+                        ${isCompleted ? '🔄 Actualizar Resultado' : '💾 Guardar Resultado'}
+                    </button>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function saveResult(matchId) {
+            const homeScore = parseInt(document.getElementById(`home-${matchId}`).value);
+            const awayScore = parseInt(document.getElementById(`away-${matchId}`).value);
+
+            if (isNaN(homeScore) || isNaN(awayScore)) {
+                alert('Por favor ingresa ambos marcadores');
+                return;
+            }
+
+            results[matchId] = { homeScore, awayScore, date: new Date().toISOString() };
+            localStorage.setItem('tournamentResults', JSON.stringify(results));
+
+            renderMatches();
+            showToast('✅ Resultado guardado correctamente');
+        }
+
+        function renderStandings() {
+            const container = document.getElementById('standings-container');
+            const teams = {};
+
+            matches.forEach(match => {
+                if (currentStandingsFilter !== 'all' && match.category !== currentStandingsFilter) return;
+
+                const homeKey = `${match.home.cdi}-${match.home.name}`;
+                const awayKey = `${match.away.cdi}-${match.away.name}`;
+
+                if (!teams[homeKey]) teams[homeKey] = { name: match.home.name, cdi: match.home.cdi, category: match.category, pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0, pts: 0 };
+                if (!teams[awayKey]) teams[awayKey] = { name: match.away.name, cdi: match.away.cdi, category: match.category, pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0, pts: 0 };
+
+                const result = results[match.id];
+                if (result) {
+                    teams[homeKey].pj++;
+                    teams[awayKey].pj++;
+                    teams[homeKey].gf += result.homeScore;
+                    teams[homeKey].gc += result.awayScore;
+                    teams[awayKey].gf += result.awayScore;
+                    teams[awayKey].gc += result.homeScore;
+
+                    if (result.homeScore > result.awayScore) {
+                        teams[homeKey].pg++;
+                        teams[homeKey].pts += 3;
+                        teams[awayKey].pp++;
+                    } else if (result.homeScore < result.awayScore) {
+                        teams[awayKey].pg++;
+                        teams[awayKey].pts += 3;
+                        teams[homeKey].pp++;
+                    } else {
+                        teams[homeKey].pe++;
+                        teams[awayKey].pe++;
+                        teams[homeKey].pts += 1;
+                        teams[awayKey].pts += 1;
+                    }
+                }
+            });
+
+            const sorted = Object.values(teams).sort((a, b) => b.pts - a.pts || (b.gf - b.gc) - (a.gf - a.gc));
+
+            let html = `<table class="standings-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Equipo</th>
+                        <th>CDI</th>
+                        <th>Cat.</th>
+                        <th>PJ</th>
+                        <th>PG</th>
+                        <th>PE</th>
+                        <th>PP</th>
+                        <th>GF</th>
+                        <th>GC</th>
+                        <th>DIF</th>
+                        <th>PTS</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+            sorted.forEach((team, i) => {
+                html += `<tr>
+                    <td><strong>${i + 1}</strong></td>
+                    <td style="text-align:left">${team.name}</td>
+                    <td>${team.cdi}</td>
+                    <td>${team.category}</td>
+                    <td>${team.pj}</td>
+                    <td>${team.pg}</td>
+                    <td>${team.pe}</td>
+                    <td>${team.pp}</td>
+                    <td>${team.gf}</td>
+                    <td>${team.gc}</td>
+                    <td>${team.gf - team.gc > 0 ? '+' : ''}${team.gf - team.gc}</td>
+                    <td><strong>${team.pts}</strong></td>
+                </tr>`;
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function renderSummary() {
+            const totalMatches = matches.length;
+            const completedMatches = Object.keys(results).length;
+            const pendingMatches = totalMatches - completedMatches;
+            const totalGoals = Object.values(results).reduce((sum, r) => sum + r.homeScore + r.awayScore, 0);
+
+            document.getElementById('summary-cards').innerHTML = `
+                <div class="summary-card">
+                    <div class="number">${totalMatches}</div>
+                    <div class="label">Total Partidos</div>
+                </div>
+                <div class="summary-card">
+                    <div class="number" style="color: #00e676">${completedMatches}</div>
+                    <div class="label">Completados</div>
+                </div>
+                <div class="summary-card">
+                    <div class="number" style="color: #ff9800">${pendingMatches}</div>
+                    <div class="label">Pendientes</div>
+                </div>
+                <div class="summary-card">
+                    <div class="number" style="color: #ff5252">${totalGoals}</div>
+                    <div class="label">Goles Anotados</div>
+                </div>
+            `;
+
+            let resultsHtml = '<h3 style="margin-bottom: 15px; color: #00d4ff;">Resultados Registrados</h3>';
+            const completed = matches.filter(m => results[m.id]);
+
+            if (completed.length === 0) {
+                resultsHtml += '<p style="color: #888; text-align: center; padding: 30px;">Aún no hay resultados registrados</p>';
+            } else {
+                completed.forEach(match => {
+                    const r = results[match.id];
+                    resultsHtml += `
+                        <div class="match-card completed" style="padding: 15px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                                <span class="match-number">Partido ${match.id}</span>
+                                <span class="match-category">${match.category}</span>
+                                <span style="font-size: 1.2em; font-weight: bold;">
+                                    ${match.home.name} <span style="color: #00d4ff">${r.homeScore}</span> - <span style="color: #00d4ff">${r.awayScore}</span> ${match.away.name}
+                                </span>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            document.getElementById('results-list').innerHTML = resultsHtml;
+        }
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            event.target.classList.add('active');
+
+            if (tabName === 'partidos') renderMatches();
+            if (tabName === 'posiciones') renderStandings();
+            if (tabName === 'resumen') renderSummary();
+        }
+
+        function filterCategory(cat) {
+            currentFilter = cat;
+            document.querySelectorAll('#tab-partidos .filter-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            renderMatches();
+        }
+
+        function filterStandings(cat) {
+            currentStandingsFilter = cat;
+            document.querySelectorAll('#tab-posiciones .filter-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            renderStandings();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function resetAll() {
+            if (confirm('¿Estás seguro de que deseas borrar todos los resultados?')) {
+                results = {};
+                localStorage.removeItem('tournamentResults');
+                renderMatches();
+                renderStandings();
+                renderSummary();
+                showToast('🗑️ Todos los resultados han sido reiniciados');
+            }
+        }
+
+        function exportResults() {
+            let text = 'TORNEO DE FUTBOL SALA - ZONA CENTRO\n';
+            text += 'Jornada 1/2 - Cluster JS/JB - 29/8/26\n';
+            text += 'Cancha Municipal de Cojutepeque\n';
+            text += '========================================\n\n';
+
+            matches.forEach(match => {
+                const r = results[match.id];
+                if (r) {
+                    text += `Partido ${match.id} [${match.category}] ${match.time}\n`;
+                    text += `${match.home.name} ${r.homeScore} - ${r.awayScore} ${match.away.name}\n\n`;
+                } else {
+                    text += `Partido ${match.id} [${match.category}] ${match.time} - PENDIENTE\n\n`;
+                }
+            });
+
+            const blob = new Blob([text], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'resultados_torneo_29_8_26.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Inicializar
+        renderMatches();
+    </script>
+</body>
+</html>
