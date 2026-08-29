@@ -6,64 +6,21 @@
     <title>Torneo Fútbol Sala - Zona Centro | Resultados en Vivo</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-            min-height: 100vh;
-            color: #fff;
-            padding: 20px;
-        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); min-height: 100vh; color: #fff; padding: 20px; }
         .container { max-width: 1200px; margin: 0 auto; }
-        header {
-            text-align: center;
-            padding: 30px 20px;
-            background: rgba(255,255,255,0.05);
-            border-radius: 15px;
-            margin-bottom: 30px;
-            border: 1px solid rgba(255,255,255,0.1);
-        }
+        header { text-align: center; padding: 30px 20px; background: rgba(255,255,255,0.05); border-radius: 15px; margin-bottom: 30px; border: 1px solid rgba(255,255,255,0.1); }
         header h1 { font-size: 2em; color: #00d4ff; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; }
         header h2 { font-size: 1.2em; color: #aaa; margin-bottom: 5px; }
         header .info { color: #888; font-size: 0.95em; }
-        .live-badge {
-            display: inline-block;
-            background: #ff1744;
-            color: #fff;
-            padding: 5px 15px;
-            border-radius: 20px;
-            font-size: 0.85em;
-            font-weight: bold;
-            margin-top: 10px;
-            animation: pulse 2s infinite;
-        }
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.6; }
-        }
+        .live-badge { display: inline-block; background: #ff1744; color: #fff; padding: 5px 15px; border-radius: 20px; font-size: 0.85em; font-weight: bold; margin-top: 10px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
         .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
-        .tab-btn {
-            padding: 12px 24px;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 1em;
-            font-weight: 600;
-            transition: all 0.3s;
-            background: rgba(255,255,255,0.1);
-            color: #ccc;
-        }
+        .tab-btn { padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; font-size: 1em; font-weight: 600; transition: all 0.3s; background: rgba(255,255,255,0.1); color: #ccc; }
         .tab-btn:hover { background: rgba(255,255,255,0.2); }
         .tab-btn.active { background: #00d4ff; color: #1a1a2e; }
         .tab-content { display: none; }
         .tab-content.active { display: block; }
-        .match-card {
-            background: rgba(255,255,255,0.07);
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 15px;
-            border: 1px solid rgba(255,255,255,0.1);
-            transition: all 0.3s;
-        }
+        .match-card { background: rgba(255,255,255,0.07); border-radius: 12px; padding: 20px; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.1); transition: all 0.3s; }
         .match-card:hover { border-color: rgba(0, 212, 255, 0.3); box-shadow: 0 4px 20px rgba(0, 212, 255, 0.1); }
         .match-card.completed { border-left: 4px solid #00e676; }
         .match-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
@@ -76,27 +33,16 @@
         .team-cdi { color: #888; font-size: 0.85em; }
         .vs-badge { font-size: 1.5em; font-weight: bold; color: #ff5252; min-width: 50px; text-align: center; }
         .score-inputs { display: flex; align-items: center; gap: 15px; margin-top: 15px; justify-content: center; }
-        .score-input {
-            width: 70px; height: 50px; text-align: center; font-size: 1.5em; font-weight: bold;
-            border: 2px solid rgba(255,255,255,0.2); border-radius: 10px;
-            background: rgba(0,0,0,0.3); color: #fff; outline: none; transition: border-color 0.3s;
-        }
+        .score-input { width: 70px; height: 50px; text-align: center; font-size: 1.5em; font-weight: bold; border: 2px solid rgba(255,255,255,0.2); border-radius: 10px; background: rgba(0,0,0,0.3); color: #fff; outline: none; transition: border-color 0.3s; }
         .score-input:focus { border-color: #00d4ff; }
         .score-separator { font-size: 1.5em; color: #888; }
-        .btn-save {
-            display: block; margin: 15px auto 0; padding: 10px 30px;
-            background: #00e676; color: #1a1a2e; border: none; border-radius: 8px;
-            font-size: 1em; font-weight: bold; cursor: pointer; transition: all 0.3s;
-        }
+        .btn-save { display: block; margin: 15px auto 0; padding: 10px 30px; background: #00e676; color: #1a1a2e; border: none; border-radius: 8px; font-size: 1em; font-weight: bold; cursor: pointer; transition: all 0.3s; }
         .btn-save:hover { background: #00c853; transform: scale(1.05); }
         .status-badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 0.8em; font-weight: bold; }
         .status-pending { background: rgba(255, 152, 0, 0.2); color: #ff9800; }
         .status-completed { background: rgba(0, 230, 118, 0.2); color: #00e676; }
         .category-filter { margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap; }
-        .filter-btn {
-            padding: 8px 16px; border: 1px solid rgba(255,255,255,0.2); border-radius: 20px;
-            background: transparent; color: #ccc; cursor: pointer; transition: all 0.3s;
-        }
+        .filter-btn { padding: 8px 16px; border: 1px solid rgba(255,255,255,0.2); border-radius: 20px; background: transparent; color: #ccc; cursor: pointer; transition: all 0.3s; }
         .filter-btn:hover, .filter-btn.active { background: #00d4ff; color: #1a1a2e; border-color: #00d4ff; }
         .standings-table { width: 100%; border-collapse: collapse; margin-top: 20px; background: rgba(255,255,255,0.05); border-radius: 12px; overflow: hidden; }
         .standings-table th { background: rgba(0, 212, 255, 0.2); padding: 15px 10px; text-align: center; font-size: 0.9em; color: #00d4ff; }
@@ -110,34 +56,16 @@
         .btn-reset:hover { background: #ff1744; }
         .btn-export { padding: 10px 20px; background: #2196F3; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 0.9em; margin-top: 20px; margin-left: 10px; transition: all 0.3s; }
         .btn-export:hover { background: #1976D2; }
-        .sync-indicator {
-            position: fixed; top: 20px; right: 20px; padding: 8px 15px;
-            border-radius: 20px; font-size: 0.85em; font-weight: bold; z-index: 1000;
-            background: rgba(0, 230, 118, 0.2); color: #00e676; border: 1px solid #00e676;
-        }
+        .sync-indicator { position: fixed; top: 20px; right: 20px; padding: 8px 15px; border-radius: 20px; font-size: 0.85em; font-weight: bold; z-index: 1000; background: rgba(0, 230, 118, 0.2); color: #00e676; border: 1px solid #00e676; }
         .sync-indicator.saving { background: rgba(255, 152, 0, 0.2); color: #ff9800; border-color: #ff9800; }
         .sync-indicator.error { background: rgba(255, 23, 68, 0.2); color: #ff1744; border-color: #ff1744; }
-        @media (max-width: 600px) {
-            header h1 { font-size: 1.4em; }
-            .match-body { flex-direction: column; }
-            .team { width: 100%; }
-            .vs-badge { transform: rotate(90deg); }
-        }
-        .loading {
-            text-align: center; padding: 40px; color: #888; font-size: 1.1em;
-        }
-        .loading::after {
-            content: ''; animation: dots 1.5s steps(4, end) infinite;
-        }
-        @keyframes dots {
-            0%, 20% { content: '.'; }
-            40% { content: '..'; }
-            60%, 100% { content: '...'; }
-        }
+        .error-box { background: rgba(255, 23, 68, 0.2); border: 1px solid #ff1744; color: #ff8a80; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center; }
+        @media (max-width: 600px) { header h1 { font-size: 1.4em; } .match-body { flex-direction: column; } .team { width: 100%; } .vs-badge { transform: rotate(90deg); } }
+        .loading { text-align: center; padding: 40px; color: #888; font-size: 1.1em; }
     </style>
 </head>
 <body>
-    <div class="sync-indicator" id="syncIndicator"> Conectando...</div>
+    <div class="sync-indicator" id="syncIndicator">⏳ Conectando...</div>
 
     <div class="container">
         <header>
@@ -147,8 +75,10 @@
             <div class="live-badge">🔴 EN VIVO</div>
         </header>
 
+        <div id="global-error" class="error-box" style="display: none;"></div>
+
         <div class="tabs">
-            <button class="tab-btn active" onclick="showTab('partidos')"> Partidos</button>
+            <button class="tab-btn active" onclick="showTab('partidos')">📋 Partidos</button>
             <button class="tab-btn" onclick="showTab('posiciones')">🏆 Posiciones</button>
             <button class="tab-btn" onclick="showTab('resumen')">📊 Resumen</button>
         </div>
@@ -161,7 +91,7 @@
                 <button class="filter-btn" onclick="filterCategory('U17', this)">U17</button>
                 <button class="filter-btn" onclick="filterCategory('U19', this)">U19</button>
             </div>
-            <div id="matches-container"><div class="loading">Cargando datos</div></div>
+            <div id="matches-container"><div class="loading">Cargando datos de la nube...</div></div>
         </div>
 
         <div id="tab-posiciones" class="tab-content">
@@ -172,15 +102,15 @@
                 <button class="filter-btn" onclick="filterStandings('U17', this)">U17</button>
                 <button class="filter-btn" onclick="filterStandings('U19', this)">U19</button>
             </div>
-            <div id="standings-container"><div class="loading">Cargando datos</div></div>
+            <div id="standings-container"><div class="loading">Cargando datos de la nube...</div></div>
         </div>
 
         <div id="tab-resumen" class="tab-content">
             <div class="summary-cards" id="summary-cards"></div>
             <div id="results-list"></div>
             <div style="text-align: center; margin-top: 20px;">
-                <button class="btn-export" onclick="exportResults()"> Exportar Resultados</button>
-                <button class="btn-reset" onclick="resetAll()">️ Reiniciar Todo</button>
+                <button class="btn-export" onclick="exportResults()">📥 Exportar Resultados</button>
+                <button class="btn-reset" onclick="resetAll()">🗑️ Reiniciar Todo</button>
             </div>
         </div>
     </div>
@@ -189,18 +119,10 @@
         // ============================================
         // ⚙️ CONFIGURACIÓN DE JSONBIN
         // ============================================
-        // 1. Ve a https://jsonbin.io
-        // 2. Crea una cuenta gratuita (o usa sin registro)
-        // 3. Crea un nuevo Bin
-        // 4. Copia el BIN ID y la API KEY
-        // 5. Reemplaza los valores abajo
-        // ============================================
-        
-        const BIN_ID = '6a926a1df5f4af5e29508fb9';  // Ejemplo: 65f1a2b3c4d5e6f7a8b9c0d1
-        const API_KEY = '$2a$10$.fbVgHsSrnWgokvPwxrAb.eAvhtjlIpTSTMKaB6pgLH6AWfUi7WjC'; // Ejemplo: $2a$10$...
+        const BIN_ID = '6a926a1df5f4af5e29508fb9';
+        const API_KEY = '$2a$10$.fbVgHsSrnWgokvPwxrAb.eAvhtjlIpTSTMKaB6pgLH6AWfUi7WjC';
         const BIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
 
-        // Datos de los partidos
         const matches = [
             { id: 1, category: 'U17', time: '8:00 - 8:25', home: { cdi: 12, name: 'Puerta de Bendición' }, away: { cdi: 19, name: 'Emanuelitos' } },
             { id: 2, category: 'U15', time: '8:25 - 8:50', home: { cdi: 19, name: 'Emanuelitos' }, away: { cdi: 974, name: 'Casa del Alfarero' } },
@@ -221,37 +143,36 @@
         let currentStandingsFilter = 'all';
         let isSaving = false;
 
-        // ============================================
-        // FUNCIONES DE JSONBIN
-        // ============================================
-
-        // Cargar resultados desde JSONBin
         async function loadResults() {
             try {
                 const response = await fetch(BIN_URL + '/latest', {
                     method: 'GET',
-                    headers: {
-                        'X-Master-Key': API_KEY
-                    }
+                    headers: { 'X-Master-Key': API_KEY }
                 });
 
                 if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
+                    throw new Error(`Error HTTP: ${response.status} ${response.statusText}`);
                 }
 
                 const data = await response.json();
-                results = data.record || {};
                 
+                // JSONBin devuelve los datos dentro de "record". 
+                results = data.record || {};
+                if (results.data && typeof results.data === 'object' && !results.data.homeScore) {
+                    results = results.data; // Ajuste por si usaste { "data": {} }
+                }
+                
+                hideError();
                 updateUI();
                 showSyncIndicator('🟢 Sincronizado', '');
                 
             } catch (error) {
                 console.error('Error cargando datos:', error);
                 showSyncIndicator('❌ Error de conexión', 'error');
+                showError(`No se pudo conectar con la base de datos. Error: ${error.message}. <br>Revisa que el BIN_ID y API_KEY sean correctos.`);
             }
         }
 
-        // Guardar resultado en JSONBin
         async function saveResult(matchId) {
             if (isSaving) return;
             
@@ -267,14 +188,12 @@
             showSyncIndicator('💾 Guardando...', 'saving');
 
             try {
-                // Actualizar resultados locales
-                results[matchId] = {
+                results[matchId.toString()] = {
                     homeScore: homeScore,
                     awayScore: awayScore,
                     updatedAt: new Date().toISOString()
                 };
 
-                // Guardar en JSONBin
                 const response = await fetch(BIN_URL, {
                     method: 'PUT',
                     headers: {
@@ -285,15 +204,12 @@
                 });
 
                 if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
+                    throw new Error(`Error HTTP: ${response.status}`);
                 }
 
                 showSyncIndicator('✅ Guardado', '');
                 updateUI();
-                
-                setTimeout(() => {
-                    showSyncIndicator('🟢 Sincronizado', '');
-                }, 2000);
+                setTimeout(() => showSyncIndicator('🟢 Sincronizado', ''), 2000);
 
             } catch (error) {
                 console.error('Error guardando:', error);
@@ -304,36 +220,23 @@
             }
         }
 
-        // Reiniciar todos los resultados
         async function resetAll() {
-            if (!confirm('¿Estás seguro de que deseas borrar TODOS los resultados?')) {
-                return;
-            }
+            if (!confirm('¿Estás seguro de que deseas borrar TODOS los resultados de la nube?')) return;
 
             try {
                 showSyncIndicator('🗑️ Eliminando...', 'saving');
-
                 const response = await fetch(BIN_URL, {
                     method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-Master-Key': API_KEY
-                    },
+                    headers: { 'Content-Type': 'application/json', 'X-Master-Key': API_KEY },
                     body: JSON.stringify({})
                 });
 
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
+                if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
 
                 results = {};
                 updateUI();
                 showSyncIndicator('✅ Reiniciado', '');
-                
-                setTimeout(() => {
-                    showSyncIndicator('🟢 Sincronizado', '');
-                }, 2000);
-
+                setTimeout(() => showSyncIndicator('🟢 Sincronizado', ''), 2000);
             } catch (error) {
                 console.error('Error reiniciando:', error);
                 showSyncIndicator('❌ Error', 'error');
@@ -341,33 +244,34 @@
             }
         }
 
-        // ============================================
-        // FUNCIONES DE INTERFAZ
-        // ============================================
-
         function updateUI() {
             renderMatches();
             renderStandings();
             renderSummary();
         }
 
+        function showError(msg) {
+            const el = document.getElementById('global-error');
+            el.innerHTML = msg;
+            el.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('global-error').style.display = 'none';
+        }
+
         function renderMatches() {
             const container = document.getElementById('matches-container');
             container.innerHTML = '';
-
             const filtered = currentFilter === 'all' ? matches : matches.filter(m => m.category === currentFilter);
 
-            if (filtered.length === 0) {
-                container.innerHTML = '<p style="text-align: center; color: #888; padding: 20px;">No hay partidos en esta categoría</p>';
-                return;
-            }
-
             filtered.forEach(match => {
-                const result = results[match.id] || {};
+                const result = results[match.id.toString()] || {};
                 const isCompleted = result.homeScore !== undefined && result.awayScore !== undefined;
 
                 const card = document.createElement('div');
                 card.className = `match-card ${isCompleted ? 'completed' : ''}`;
+                // AQUÍ ESTABA EL ERROR: ahora dice match.id en lugar de matchId
                 card.innerHTML = `
                     <div class="match-header">
                         <span class="match-number">Partido ${match.id}</span>
@@ -392,7 +296,7 @@
                         <input type="number" min="0" class="score-input" id="home-${match.id}" 
                                value="${result.homeScore !== undefined ? result.homeScore : ''}" placeholder="0">
                         <span class="score-separator">-</span>
-                        <input type="number" min="0" class="score-input" id="away-${matchId}" 
+                        <input type="number" min="0" class="score-input" id="away-${match.id}" 
                                value="${result.awayScore !== undefined ? result.awayScore : ''}" placeholder="0">
                     </div>
                     <button class="btn-save" onclick="saveResult(${match.id})">
@@ -409,101 +313,41 @@
 
             matches.forEach(match => {
                 if (currentStandingsFilter !== 'all' && match.category !== currentStandingsFilter) return;
-
                 const homeKey = `${match.home.cdi}-${match.home.name}`;
                 const awayKey = `${match.away.cdi}-${match.away.name}`;
-
-                if (!teams[homeKey]) {
-                    teams[homeKey] = { 
-                        name: match.home.name, 
-                        cdi: match.home.cdi, 
-                        category: match.category, 
-                        pj: 0, pg: 0, pe: 0, pp: 0, 
-                        gf: 0, gc: 0, pts: 0 
-                    };
-                }
-                if (!teams[awayKey]) {
-                    teams[awayKey] = { 
-                        name: match.away.name, 
-                        cdi: match.away.cdi, 
-                        category: match.category, 
-                        pj: 0, pg: 0, pe: 0, pp: 0, 
-                        gf: 0, gc: 0, pts: 0 
-                    };
-                }
-
-                const result = results[match.id];
+                if (!teams[homeKey]) teams[homeKey] = { name: match.home.name, cdi: match.home.cdi, category: match.category, pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0, pts: 0 };
+                if (!teams[awayKey]) teams[awayKey] = { name: match.away.name, cdi: match.away.cdi, category: match.category, pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0, pts: 0 };
+                const result = results[match.id.toString()];
                 if (result && result.homeScore !== undefined && result.awayScore !== undefined) {
-                    teams[homeKey].pj++;
-                    teams[awayKey].pj++;
-                    teams[homeKey].gf += result.homeScore;
-                    teams[homeKey].gc += result.awayScore;
-                    teams[awayKey].gf += result.awayScore;
-                    teams[awayKey].gc += result.homeScore;
-
-                    if (result.homeScore > result.awayScore) {
-                        teams[homeKey].pg++;
-                        teams[homeKey].pts += 3;
-                        teams[awayKey].pp++;
-                    } else if (result.homeScore < result.awayScore) {
-                        teams[awayKey].pg++;
-                        teams[awayKey].pts += 3;
-                        teams[homeKey].pp++;
-                    } else {
-                        teams[homeKey].pe++;
-                        teams[awayKey].pe++;
-                        teams[homeKey].pts += 1;
-                        teams[awayKey].pts += 1;
-                    }
+                    teams[homeKey].pj++; teams[awayKey].pj++;
+                    teams[homeKey].gf += result.homeScore; teams[homeKey].gc += result.awayScore;
+                    teams[awayKey].gf += result.awayScore; teams[awayKey].gc += result.homeScore;
+                    if (result.homeScore > result.awayScore) { teams[homeKey].pg++; teams[homeKey].pts += 3; teams[awayKey].pp++; }
+                    else if (result.homeScore < result.awayScore) { teams[awayKey].pg++; teams[awayKey].pts += 3; teams[homeKey].pp++; }
+                    else { teams[homeKey].pe++; teams[awayKey].pe++; teams[homeKey].pts += 1; teams[awayKey].pts += 1; }
                 }
             });
 
-            const sorted = Object.values(teams).sort((a, b) => {
-                if (b.pts !== a.pts) return b.pts - a.pts;
-                return (b.gf - b.gc) - (a.gf - a.gc);
-            });
-
+            const sorted = Object.values(teams).sort((a, b) => b.pts - a.pts || (b.gf - b.gc) - (a.gf - a.gc));
+            let html = `<table class="standings-table"><thead><tr>
+                <th>#</th><th>Equipo</th><th>CDI</th><th>Cat.</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DIF</th><th>PTS</th>
+            </tr></thead><tbody>`;
+            
             if (sorted.length === 0) {
-                container.innerHTML = '<p style="text-align: center; color: #888; padding: 40px;">No hay datos de posiciones disponibles</p>';
-                return;
+                html += '<tr><td colspan="12" style="padding: 30px; color: #888;">Aún no hay partidos completados</td></tr>';
+            } else {
+                sorted.forEach((team, i) => {
+                    html += `<tr>
+                        <td><strong>${i + 1}</strong></td>
+                        <td style="text-align:left">${team.name}</td>
+                        <td>${team.cdi}</td><td>${team.category}</td>
+                        <td>${team.pj}</td><td>${team.pg}</td><td>${team.pe}</td><td>${team.pp}</td>
+                        <td>${team.gf}</td><td>${team.gc}</td>
+                        <td>${team.gf - team.gc > 0 ? '+' : ''}${team.gf - team.gc}</td>
+                        <td><strong>${team.pts}</strong></td>
+                    </tr>`;
+                });
             }
-
-            let html = `<table class="standings-table">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Equipo</th>
-                        <th>CDI</th>
-                        <th>Cat.</th>
-                        <th>PJ</th>
-                        <th>PG</th>
-                        <th>PE</th>
-                        <th>PP</th>
-                        <th>GF</th>
-                        <th>GC</th>
-                        <th>DIF</th>
-                        <th>PTS</th>
-                    </tr>
-                </thead>
-                <tbody>`;
-
-            sorted.forEach((team, i) => {
-                html += `<tr>
-                    <td><strong>${i + 1}</strong></td>
-                    <td style="text-align:left">${team.name}</td>
-                    <td>${team.cdi}</td>
-                    <td>${team.category}</td>
-                    <td>${team.pj}</td>
-                    <td>${team.pg}</td>
-                    <td>${team.pe}</td>
-                    <td>${team.pp}</td>
-                    <td>${team.gf}</td>
-                    <td>${team.gc}</td>
-                    <td>${team.gf - team.gc > 0 ? '+' : ''}${team.gf - team.gc}</td>
-                    <td><strong>${team.pts}</strong></td>
-                </tr>`;
-            });
-
             html += '</tbody></table>';
             container.innerHTML = html;
         }
@@ -512,51 +356,34 @@
             const totalMatches = matches.length;
             const completedMatches = Object.values(results).filter(r => r.homeScore !== undefined).length;
             const pendingMatches = totalMatches - completedMatches;
-            const totalGoals = Object.values(results).reduce((sum, r) => {
-                return sum + (r.homeScore || 0) + (r.awayScore || 0);
-            }, 0);
+            const totalGoals = Object.values(results).reduce((sum, r) => sum + (r.homeScore || 0) + (r.awayScore || 0), 0);
 
             document.getElementById('summary-cards').innerHTML = `
-                <div class="summary-card">
-                    <div class="number">${totalMatches}</div>
-                    <div class="label">Total Partidos</div>
-                </div>
-                <div class="summary-card">
-                    <div class="number" style="color: #00e676">${completedMatches}</div>
-                    <div class="label">Completados</div>
-                </div>
-                <div class="summary-card">
-                    <div class="number" style="color: #ff9800">${pendingMatches}</div>
-                    <div class="label">Pendientes</div>
-                </div>
-                <div class="summary-card">
-                    <div class="number" style="color: #ff5252">${totalGoals}</div>
-                    <div class="label">Goles Anotados</div>
-                </div>
+                <div class="summary-card"><div class="number">${totalMatches}</div><div class="label">Total Partidos</div></div>
+                <div class="summary-card"><div class="number" style="color: #00e676">${completedMatches}</div><div class="label">Completados</div></div>
+                <div class="summary-card"><div class="number" style="color: #ff9800">${pendingMatches}</div><div class="label">Pendientes</div></div>
+                <div class="summary-card"><div class="number" style="color: #ff5252">${totalGoals}</div><div class="label">Goles Anotados</div></div>
             `;
 
             let resultsHtml = '<h3 style="margin-bottom: 15px; color: #00d4ff;">Resultados Registrados</h3>';
-            const completed = matches.filter(m => results[m.id] && results[m.id].homeScore !== undefined);
+            const completed = matches.filter(m => results[m.id.toString()] && results[m.id.toString()].homeScore !== undefined);
 
             if (completed.length === 0) {
                 resultsHtml += '<p style="color: #888; text-align: center; padding: 30px;">Aún no hay resultados registrados</p>';
             } else {
                 completed.forEach(match => {
-                    const r = results[match.id];
-                    resultsHtml += `
-                        <div class="match-card completed" style="padding: 15px;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                                <span class="match-number">Partido ${match.id}</span>
-                                <span class="match-category">${match.category}</span>
-                                <span style="font-size: 1.2em; font-weight: bold;">
-                                    ${match.home.name} <span style="color: #00d4ff">${r.homeScore}</span> - <span style="color: #00d4ff">${r.awayScore}</span> ${match.away.name}
-                                </span>
-                            </div>
+                    const r = results[match.id.toString()];
+                    resultsHtml += `<div class="match-card completed" style="padding: 15px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                            <span class="match-number">Partido ${match.id}</span>
+                            <span class="match-category">${match.category}</span>
+                            <span style="font-size: 1.2em; font-weight: bold;">
+                                ${match.home.name} <span style="color: #00d4ff">${r.homeScore}</span> - <span style="color: #00d4ff">${r.awayScore}</span> ${match.away.name}
+                            </span>
                         </div>
-                    `;
+                    </div>`;
                 });
             }
-
             document.getElementById('results-list').innerHTML = resultsHtml;
         }
 
@@ -588,51 +415,22 @@
         }
 
         function exportResults() {
-            let text = 'TORNEO DE FUTBOL SALA - ZONA CENTRO\n';
-            text += 'Jornada 1/2 - Cluster JS/JB - 29/8/26\n';
-            text += 'Cancha Municipal de Cojutepeque\n';
-            text += '========================================\n\n';
-
+            let text = 'TORNEO DE FUTBOL SALA - ZONA CENTRO\nJornada 1/2 - Cluster JS/JB - 29/8/26\nCancha Municipal de Cojutepeque\n========================================\n\n';
             matches.forEach(match => {
-                const r = results[match.id];
-                if (r && r.homeScore !== undefined) {
-                    text += `Partido ${match.id} [${match.category}] ${match.time}\n`;
-                    text += `${match.home.name} ${r.homeScore} - ${r.awayScore} ${match.away.name}\n\n`;
-                } else {
-                    text += `Partido ${match.id} [${match.category}] ${match.time} - PENDIENTE\n\n`;
-                }
+                const r = results[match.id.toString()];
+                if (r && r.homeScore !== undefined) text += `Partido ${match.id} [${match.category}] ${match.time}\n${match.home.name} ${r.homeScore} - ${r.awayScore} ${match.away.name}\n\n`;
+                else text += `Partido ${match.id} [${match.category}] ${match.time} - PENDIENTE\n\n`;
             });
-
             const blob = new Blob([text], { type: 'text/plain' });
-            const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.href = url;
+            a.href = URL.createObjectURL(blob);
             a.download = 'resultados_torneo_29_8_26.txt';
             a.click();
-            URL.revokeObjectURL(url);
         }
 
-        // ============================================
-        // INICIALIZACIÓN
-        // ============================================
-
-        // Cargar datos al iniciar
+        // Inicialización
         loadResults();
-
-        // Auto-refresh cada 5 segundos para sincronización en tiempo real
-        setInterval(() => {
-            if (!isSaving) {
-                loadResults();
-            }
-        }, 5000);
-
-        // Verificar configuración
-        if (BIN_ID === 'TU_BIN_ID_AQUI' || API_KEY === 'TU_API_KEY_AQUI') {
-            showSyncIndicator('⚠️ Configura JSONBin', 'error');
-            setTimeout(() => {
-                alert('⚠️ IMPORTANTE: Debes configurar tu BIN ID y API KEY de JSONBin.io\n\n1. Ve a https://jsonbin.io\n2. Crea un bin gratuito\n3. Copia el BIN ID y API KEY\n4. Reemplaza en el código las líneas:\n   - BIN_ID\n   - API_KEY');
-            }, 1000);
-        }
+        setInterval(() => { if (!isSaving) loadResults(); }, 5000);
     </script>
 </body>
 </html>
