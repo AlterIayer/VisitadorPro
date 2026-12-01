@@ -250,6 +250,61 @@
             color: var(--primary);
             border-bottom-color: var(--primary);
         }
+
+        /* Estilos para verificación de medicamentos */
+        .verificacion-fila {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border);
+        }
+        .verificacion-fila input, .verificacion-fila select {
+            padding: 8px !important;
+            font-size: 0.9rem !important;
+        }
+        .verificacion-fila label {
+            font-size: 0.75rem !important;
+            margin-bottom: 3px !important;
+        }
+        .verificacion-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .verificacion-diferencia-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            background: #fafafa;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+        .verificacion-diferencia-row label {
+            font-size: 0.8rem;
+            margin: 0;
+            white-space: nowrap;
+            color: var(--text-sec);
+        }
+        .verif-diferencia {
+            width: 70px !important;
+            padding: 6px !important;
+            text-align: center;
+            font-weight: bold;
+            background: #f0f0f0 !important;
+            font-size: 0.95rem !important;
+        }
+        .verif-estado {
+            font-size: 0.8rem;
+            font-weight: bold;
+            flex: 1;
+            text-align: right;
+        }
+        .verif-estado.ok { color: var(--success); }
+        .verif-estado.bad { color: var(--danger); }
     </style>
 </head>
 <body>
@@ -427,11 +482,6 @@
                 <label id="vis-metrica-label">Métrica</label>
                 <input type="number" id="vis-metrica" placeholder="0">
             </div>
-            <!-- <div class="form-group">
-                <label>🔓 Hora de Apertura</label>
-                <input type="time" id="vis-hora-apertura">
-                <button type="button" class="btn btn-small btn-outline" onclick="Visitas.ponerHoraActual()" style="margin-top:5px;">🕐 Hora actual</button>
-            </div> -->
             <div class="form-group" id="vis-espera-container" style="display:none;">
                 <label>Personas en espera sin sillas internas</label>
                 <input type="number" id="vis-espera-sillas" placeholder="0">
@@ -454,6 +504,17 @@
                     <div id="sugerencias-anaquel-container"></div>
                 </div>
             </div>
+
+            <!-- 🔹 NUEVO: Contenedor de Verificación de Medicamentos -->
+            <div id="vis-verificacion-container" style="display:none;">
+                <div class="card" style="background:#fff8e1; margin-bottom:15px;">
+                    <h3 style="color:#f57f17; font-size:1rem; margin-bottom:10px;">🔍 Verificación de Medicamentos</h3>
+                    <p style="font-size:0.8rem; color:var(--text-sec); margin-bottom:10px;">Medicamentos a verificar (indicados el día anterior)</p>
+                    <div id="verificacion-lista"></div>
+                    <button type="button" class="btn btn-small btn-warning" onclick="Visitas.agregarFilaVerificacion()" style="margin-top:10px; width:100%;">➕ Agregar Medicamento</button>
+                </div>
+            </div>
+
             <div class="form-group" id="vis-surtido-container" style="display:none;">
                 <label>📅 Última fecha de surtido GOES</label>
                 <input type="date" id="vis-fecha-surtido">
@@ -465,18 +526,18 @@
             </div>
             <button class="btn btn-success" onclick="Visitas.finalizar()">✅ Finalizar Visita</button>
             <div class="alerta-buttons">
-                <button class="alerta-btn alerta-amarilla" onclick="Alertas.generar('amarilla')">🟡 Alerta</button>
+                <button class="alerta-btn alerta-amarilla" onclick="Alertas.generar('amarilla')" style="display:none;">🟡 Alerta</button>
                 <button class="alerta-btn alerta-roja"  onclick="Alertas.generar('roja')" style="display:none;">🔴 Alerta Roja</button>
             </div>
         </div>
     </div>
 
     <!-- MODAL ALERTA --> 
-        <div id="modal-alerta" class="modal-overlay">
-            <div class="modal-content">
-                <!-- El contenido se genera dinámicamente -->
-            </div>
+    <div id="modal-alerta" class="modal-overlay">
+        <div class="modal-content">
+            <!-- El contenido se genera dinámicamente -->
         </div>
+    </div>
 
     <!-- MODAL MEDICAMENTOS -->
     <div id="modal-medicamentos" class="modal-overlay">
@@ -580,7 +641,6 @@
                 const visitas = DB.get('visitas') || [];
                 const config = DB.get('config');
                 
-                // Si no hay marcador de jornada, usar el inicio del día actual
                 let fechaInicioJornada;
                 if(config.ultimaJornada) {
                     fechaInicioJornada = config.ultimaJornada;
@@ -590,13 +650,11 @@
                     fechaInicioJornada = hoy.toISOString();
                 }
                 
-                // Contar visitas desde el inicio de la jornada
                 const visitasJornada = visitas.filter(v => {
                     const fechaVisita = new Date(v.fecha + 'T' + v.hora).toISOString();
                     return fechaVisita >= fechaInicioJornada;
                 }).length;
                 
-                // Contador semanal (últimos 7 días, independiente de la jornada)
                 const hace7Dias = new Date();
                 hace7Dias.setDate(hace7Dias.getDate() - 7);
                 const fechaLimite = hace7Dias.toISOString().split('T')[0];
@@ -717,7 +775,7 @@
                             <div style="background:var(--primary-light); padding:10px; border-radius:8px; margin-bottom:8px;">
                                 <strong>${v.fecha}</strong><br>
                                 <small>Atiende: ${v.encargado || 'N/A'}</small><br>
-                                <small>Meds: ${v.medicamentos.length > 0 ? v.medicamentos.join(', ') : 'Ninguno'}</small>
+                                <small>Meds: ${v.medicamentosGoes && v.medicamentosGoes.length > 0 ? v.medicamentosGoes.join(', ') : 'Ninguno'}</small>
                             </div>
                         `;
                     });
@@ -733,133 +791,137 @@
         // ==========================================
         const Visitas = {
             prepararFormulario: () => {
-                    // Resetear modo edición
-                    document.getElementById('vis-editando-id').value = '';
-                    const sucursales = DB.get('sucursales') || [];
-                    const select = document.getElementById('vis-sucursal');
-                    select.innerHTML = '<option value="">Seleccionar sucursal...</option>';
-                    sucursales.forEach(s => {
-                        select.innerHTML += `<option value="${s.id}">${s.nombre} (${s.tipo})</option>`;
-                    });
+                document.getElementById('vis-editando-id').value = '';
+                const sucursales = DB.get('sucursales') || [];
+                const select = document.getElementById('vis-sucursal');
+                select.innerHTML = '<option value="">Seleccionar sucursal...</option>';
+                sucursales.forEach(s => {
+                    select.innerHTML += `<option value="${s.id}">${s.nombre} (${s.tipo})</option>`;
+                });
 
-                    document.getElementById('vis-encargado').value = '';
-                    document.getElementById('vis-metrica').value = '';
-                    document.getElementById('vis-medicamentos-goes').value = '';
-                    document.getElementById('vis-medicamentos-anaquel').value = '';
-                    document.getElementById('vis-observaciones').value = '';
-                    // document.getElementById('vis-hora-apertura').value = '';
-                    document.getElementById('vis-espera-sillas').value = '';
-                    document.getElementById('vis-espera-fuera').value = '';
-                    document.getElementById('vis-fecha-surtido').value = '';
-                    document.getElementById('historial-meds-container').innerHTML = '';
-                    document.getElementById('sugerencias-goes-container').innerHTML = '';
-                    document.getElementById('sugerencias-anaquel-container').innerHTML = '';
-                    
+                document.getElementById('vis-encargado').value = '';
+                document.getElementById('vis-metrica').value = '';
+                document.getElementById('vis-medicamentos-goes').value = '';
+                document.getElementById('vis-medicamentos-anaquel').value = '';
+                document.getElementById('vis-observaciones').value = '';
+                document.getElementById('vis-espera-sillas').value = '';
+                document.getElementById('vis-espera-fuera').value = '';
+                document.getElementById('vis-fecha-surtido').value = '';
+                document.getElementById('historial-meds-container').innerHTML = '';
+                document.getElementById('sugerencias-goes-container').innerHTML = '';
+                document.getElementById('sugerencias-anaquel-container').innerHTML = '';
+                
+                document.getElementById('vis-espera-container').style.display = 'none';
+                document.getElementById('vis-espera-fuera-container').style.display = 'none';
+                document.getElementById('vis-surtido-container').style.display = 'none';
+                document.getElementById('vis-meds-container').style.display = 'none';
+                
+                // 🔹 Resetear verificación
+                document.getElementById('vis-verificacion-container').style.display = 'none';
+                document.getElementById('verificacion-lista').innerHTML = '';
+            },
+            cargarHistorialMeds: () => {
+                const idSucursal = parseInt(document.getElementById('vis-sucursal').value);
+                const cont = document.getElementById('historial-meds-container');
+                const surtidoContainer = document.getElementById('vis-surtido-container');
+                const verificacionContainer = document.getElementById('vis-verificacion-container');
+                
+                if(!idSucursal) {
+                    cont.innerHTML = '';
                     document.getElementById('vis-espera-container').style.display = 'none';
                     document.getElementById('vis-espera-fuera-container').style.display = 'none';
-                    document.getElementById('vis-surtido-container').style.display = 'none';
+                    surtidoContainer.style.display = 'none';
                     document.getElementById('vis-meds-container').style.display = 'none';
-                },
-                cargarHistorialMeds: () => {
-                    const idSucursal = parseInt(document.getElementById('vis-sucursal').value);
-                    const cont = document.getElementById('historial-meds-container');
-                    const surtidoContainer = document.getElementById('vis-surtido-container');
+                    verificacionContainer.style.display = 'none';
+                    return;
+                }
+
+                const sucursal = DB.get('sucursales').find(s => s.id === idSucursal);
+                const medsContainer = document.getElementById('vis-meds-container');
+                
+                if(sucursal) {
+                    const label = sucursal.tipo === 'Farmacia' ? 'Recetas Dispensadas' : 
+                                 sucursal.tipo === 'Laboratorio' ? 'Pacientes Atendidos' : 'Órdenes Procesadas';
+                    document.getElementById('vis-metrica-label').innerText = label;
                     
-                    if(!idSucursal) {
-                        cont.innerHTML = '';
+                    if(sucursal.tipo === 'Imagen') {
+                        document.getElementById('vis-espera-container').style.display = 'block';
+                        document.getElementById('vis-espera-fuera-container').style.display = 'block';
+                        surtidoContainer.style.display = 'none';
+                        medsContainer.style.display = 'none';
+                        verificacionContainer.style.display = 'none';
+                    } else if(sucursal.tipo === 'Farmacia') {
+                        document.getElementById('vis-espera-container').style.display = 'none';
+                        document.getElementById('vis-espera-fuera-container').style.display = 'none';
+                        surtidoContainer.style.display = 'block';
+                        medsContainer.style.display = 'block';
+                        verificacionContainer.style.display = 'block';
+                    } else {
                         document.getElementById('vis-espera-container').style.display = 'none';
                         document.getElementById('vis-espera-fuera-container').style.display = 'none';
                         surtidoContainer.style.display = 'none';
-                        document.getElementById('vis-meds-container').style.display = 'none';
-                        return;
+                        medsContainer.style.display = 'none';
+                        verificacionContainer.style.display = 'none';
                     }
+                }
 
-                    const sucursal = DB.get('sucursales').find(s => s.id === idSucursal);
-                    const medsContainer = document.getElementById('vis-meds-container');
-                    
-                    if(sucursal) {
-                        const label = sucursal.tipo === 'Farmacia' ? 'Recetas Dispensadas' : 
-                                     sucursal.tipo === 'Laboratorio' ? 'Pacientes Atendidos' : 'Órdenes Procesadas';
-                        document.getElementById('vis-metrica-label').innerText = label;
-                        
-                        if(sucursal.tipo === 'Imagen') {
-                            document.getElementById('vis-espera-container').style.display = 'block';
-                            document.getElementById('vis-espera-fuera-container').style.display = 'block';
-                            surtidoContainer.style.display = 'none';
-                            medsContainer.style.display = 'none';
-                        } else if(sucursal.tipo === 'Farmacia') {
-                            document.getElementById('vis-espera-container').style.display = 'none';
-                            document.getElementById('vis-espera-fuera-container').style.display = 'none';
-                            surtidoContainer.style.display = 'block';
-                            medsContainer.style.display = 'block';
-                        } else {
-                            document.getElementById('vis-espera-container').style.display = 'none';
-                            document.getElementById('vis-espera-fuera-container').style.display = 'none';
-                            surtidoContainer.style.display = 'none';
-                            medsContainer.style.display = 'none';
-                        }
-                    }
+                const visitas = DB.get('visitas') || [];
+                
+                const visitasSucursal = visitas
+                    .filter(v => v.idSucursal === idSucursal)
+                    .sort((a, b) => {
+                        const modA = a.ultimaModificacion || (a.fecha + 'T' + (a.hora || '00:00'));
+                        const modB = b.ultimaModificacion || (b.fecha + 'T' + (b.hora || '00:00'));
+                        return new Date(modB) - new Date(modA);
+                    });
 
-                    const visitas = DB.get('visitas') || [];
-                    
-                    // 🔹 CAMBIO: Ordenar por ultimaModificacion en lugar de fecha+hora
-                    const visitasSucursal = visitas
-                        .filter(v => v.idSucursal === idSucursal)
-                        .sort((a, b) => {
-                            const modA = a.ultimaModificacion || (a.fecha + 'T' + (a.hora || '00:00'));
-                            const modB = b.ultimaModificacion || (b.fecha + 'T' + (b.hora || '00:00'));
-                            return new Date(modB) - new Date(modA);
-                        });
+                const ultimaVisita = visitasSucursal[0];
+                
+                if(sucursal && sucursal.tipo === 'Farmacia') {
+                    const visitaConFecha = visitasSucursal.find(v => v.fechaSurtidoGOES);
+                    if(visitaConFecha) {
+                        document.getElementById('vis-fecha-surtido').value = visitaConFecha.fechaSurtidoGOES;
+                    } else {
+                        document.getElementById('vis-fecha-surtido').value = '';
+                    }
+                }
+                
+                const medsGoesSet = new Set();
+                const medsAnaquelSet = new Set();
+                
+                if(ultimaVisita) {
+                    if(ultimaVisita.medicamentosGoes) {
+                        ultimaVisita.medicamentosGoes.forEach(m => medsGoesSet.add(m));
+                    }
+                    if(ultimaVisita.medicamentosAnaquel) {
+                        ultimaVisita.medicamentosAnaquel.forEach(m => medsAnaquelSet.add(m));
+                    }
+                }
 
-                    const ultimaVisita = visitasSucursal[0];
-                    
-                    // Cargar fecha de surtido
-                    if(sucursal && sucursal.tipo === 'Farmacia') {
-                        const visitaConFecha = visitasSucursal.find(v => v.fechaSurtidoGOES);
-                        if(visitaConFecha) {
-                            document.getElementById('vis-fecha-surtido').value = visitaConFecha.fechaSurtidoGOES;
-                        } else {
-                            document.getElementById('vis-fecha-surtido').value = '';
-                        }
-                    }
-                    
-                    // Extraer medicamentos de la última visita modificada
-                    const medsGoesSet = new Set();
-                    const medsAnaquelSet = new Set();
-                    
-                    if(ultimaVisita) {
-                        if(ultimaVisita.medicamentosGoes) {
-                            ultimaVisita.medicamentosGoes.forEach(m => medsGoesSet.add(m));
-                        }
-                        if(ultimaVisita.medicamentosAnaquel) {
-                            ultimaVisita.medicamentosAnaquel.forEach(m => medsAnaquelSet.add(m));
-                        }
-                    }
-
-                    let html = '';
-                    
-                    if(medsGoesSet.size > 0) {
-                        html += '<div class="historial-meds"><h5>GOES de la última visita:</h5>';
-                        medsGoesSet.forEach(m => {
-                            html += `<span class="med-chip" onclick="Visitas.agregarMedHistorial(this, '${m}', 'goes')">${m}</span>`;
-                        });
-                        html += '</div>';
-                    }
-                    
-                    if(medsAnaquelSet.size > 0) {
-                        html += '<div class="historial-meds" style="margin-top:10px;"><h5>Anaquel de la última visita:</h5>';
-                        medsAnaquelSet.forEach(m => {
-                            html += `<span class="med-chip" onclick="Visitas.agregarMedHistorial(this, '${m}', 'anaquel')">${m}</span>`;
-                        });
-                        html += '</div>';
-                    }
-                    
-                    if(!ultimaVisita) {
-                        html = '<p style="color:var(--text-sec); font-size:0.85rem; margin-top:10px;">Sin visitas previas registradas.</p>';
-                    }
-                    
-                    cont.innerHTML = html;
-                },
+                let html = '';
+                
+                if(medsGoesSet.size > 0) {
+                    html += '<div class="historial-meds"><h5>GOES de la última visita:</h5>';
+                    medsGoesSet.forEach(m => {
+                        html += `<span class="med-chip" onclick="Visitas.agregarMedHistorial(this, '${m}', 'goes')">${m}</span>`;
+                    });
+                    html += '</div>';
+                }
+                
+                if(medsAnaquelSet.size > 0) {
+                    html += '<div class="historial-meds" style="margin-top:10px;"><h5>Anaquel de la última visita:</h5>';
+                    medsAnaquelSet.forEach(m => {
+                        html += `<span class="med-chip" onclick="Visitas.agregarMedHistorial(this, '${m}', 'anaquel')">${m}</span>`;
+                    });
+                    html += '</div>';
+                }
+                
+                if(!ultimaVisita) {
+                    html = '<p style="color:var(--text-sec); font-size:0.85rem; margin-top:10px;">Sin visitas previas registradas.</p>';
+                }
+                
+                cont.innerHTML = html;
+            },
             agregarMedHistorial: (elem, med, tipo) => {
                 const textareaId = tipo === 'goes' ? 'vis-medicamentos-goes' : 'vis-medicamentos-anaquel';
                 const textarea = document.getElementById(textareaId);
@@ -873,11 +935,6 @@
                     textarea.value = actual ? actual + '\n' + med : med;
                 }
             },
-            // ponerHoraActual: () => {
-            //     const ahora = new Date();
-            //     const hora = ahora.toTimeString().slice(0, 5);
-            //     document.getElementById('vis-hora-apertura').value = hora;
-            // },
             copiarSoloMeds: (tipo) => {
                 const textareaId = tipo === 'goes' ? 'vis-medicamentos-goes' : 'vis-medicamentos-anaquel';
                 const texto = document.getElementById(textareaId).value.trim();
@@ -887,7 +944,6 @@
                     return;
                 }
                 
-                // Convertir a formato lista con viñetas
                 const medicamentos = texto.split('\n').map(m => m.trim()).filter(m => m.length > 0);
                 const listaFormateada = medicamentos.map(m => `• ${m}`).join('\n');
                 
@@ -904,6 +960,156 @@
                     UI.toast(`✅ Medicamentos ${tipo.toUpperCase()} copiados`);
                 });
             },
+
+            // 🔹 NUEVO: Funciones de Verificación de Medicamentos
+            agregarFilaVerificacion: (datos = null) => {
+            const lista = document.getElementById('verificacion-lista');
+            const filaId = 'verif-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5);
+            
+            const nombre = datos ? datos.nombre : '';
+            const erp = datos ? datos.cantidadERP : '';
+            const fisico = datos ? datos.cantidadFisico : '';
+            const obs = datos ? datos.observacion : '';
+            const diferencia = (erp !== '' && fisico !== '' && erp !== null && fisico !== null) ? (parseInt(fisico) - parseInt(erp)) : '';
+            
+            // Calcular estado inicial
+            let estadoClass = '', estadoTexto = '—';
+            if(diferencia !== '') {
+                if(diferencia === 0) { estadoClass = 'ok'; estadoTexto = '✅ Cuadrado'; }
+                else if(diferencia > 0) { estadoClass = 'bad'; estadoTexto = `⚠️ Sobran ${diferencia}`; }
+                else { estadoClass = 'bad'; estadoTexto = `⚠️ Faltan ${Math.abs(diferencia)}`; }
+            }
+            
+            const fila = document.createElement('div');
+            fila.className = 'verificacion-fila';
+            fila.id = filaId;
+            fila.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <strong style="font-size:0.85rem;">Medicamento</strong>
+                    <button type="button" class="btn btn-small btn-danger" onclick="Visitas.eliminarFilaVerificacion('${filaId}')" style="padding:4px 8px; font-size:0.75rem;">🗑️</button>
+                </div>
+                <div class="form-group" style="margin-bottom:8px;">
+                    <input type="text" class="verif-nombre" placeholder="Nombre del medicamento" value="${nombre}" oninput="Visitas.buscarSugerenciasVerif('${filaId}')">
+                    <div class="verif-sugerencias" id="sugerencias-verif-${filaId}"></div>
+                </div>
+                <div class="verificacion-grid">
+                    <div>
+                        <label>ERP</label>
+                        <input type="number" class="verif-erp" value="${erp}" oninput="Visitas.calcularDiferencia('${filaId}')" placeholder="0">
+                    </div>
+                    <div>
+                        <label>Físico</label>
+                        <input type="number" class="verif-fisico" value="${fisico}" oninput="Visitas.calcularDiferencia('${filaId}')" placeholder="0">
+                    </div>
+                </div>
+                <div class="verificacion-diferencia-row">
+                    <label>Diferencia:</label>
+                    <input type="text" class="verif-diferencia" value="${diferencia}" readonly>
+                    <span class="verif-estado ${estadoClass}">${estadoTexto}</span>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <input type="text" class="verif-observacion" placeholder="Observación (opcional)" value="${obs}">
+                </div>
+            `;
+            lista.appendChild(fila);
+        },
+
+            eliminarFilaVerificacion: (filaId) => {
+                const fila = document.getElementById(filaId);
+                if(fila) fila.remove();
+            },
+
+            calcularDiferencia: (filaId) => {
+            const fila = document.getElementById(filaId);
+            if(!fila) return;
+            const erpVal = fila.querySelector('.verif-erp').value;
+            const fisicoVal = fila.querySelector('.verif-fisico').value;
+            const diffInput = fila.querySelector('.verif-diferencia');
+            const estadoSpan = fila.querySelector('.verif-estado');
+            
+            if(erpVal === '' || fisicoVal === '') {
+                diffInput.value = '';
+                estadoSpan.className = 'verif-estado';
+                estadoSpan.innerText = '—';
+                return;
+            }
+            
+            const erp = parseInt(erpVal) || 0;
+            const fisico = parseInt(fisicoVal) || 0;
+            const diferencia = fisico - erp;
+            diffInput.value = diferencia;
+            
+            // 🔹 NUEVA LÓGICA: verde solo si CUADRA (diferencia = 0)
+            if(diferencia === 0) {
+                estadoSpan.className = 'verif-estado ok';
+                estadoSpan.innerText = '✅ Cuadrado';
+            } else if(diferencia > 0) {
+                estadoSpan.className = 'verif-estado bad';
+                estadoSpan.innerText = `⚠️ Sobran ${diferencia}`;
+            } else {
+                estadoSpan.className = 'verif-estado bad';
+                estadoSpan.innerText = `⚠️ Faltan ${Math.abs(diferencia)}`;
+            }
+        },
+
+            obtenerVerificaciones: () => {
+                const filas = document.querySelectorAll('.verificacion-fila');
+                const verificaciones = [];
+                filas.forEach(fila => {
+                    const nombre = fila.querySelector('.verif-nombre').value.trim();
+                    const erp = fila.querySelector('.verif-erp').value;
+                    const fisico = fila.querySelector('.verif-fisico').value;
+                    const diferencia = fila.querySelector('.verif-diferencia').value;
+                    const observacion = fila.querySelector('.verif-observacion').value.trim();
+                    
+                    if(nombre) {
+                        verificaciones.push({
+                            nombre,
+                            cantidadERP: erp || '0',
+                            cantidadFisico: fisico || '0',
+                            diferencia: diferencia || '0',
+                            observacion
+                        });
+                    }
+                });
+                return verificaciones;
+            },
+
+            buscarSugerenciasVerif: (filaId) => {
+                const fila = document.getElementById(filaId);
+                if(!fila) return;
+                const input = fila.querySelector('.verif-nombre');
+                const cont = document.getElementById(`sugerencias-verif-${filaId}`);
+                const palabra = input.value.trim();
+                
+                if(palabra.length < 2) {
+                    cont.innerHTML = '';
+                    return;
+                }
+                
+                const diccionario = DB.get('diccionario') || [];
+                const sugerencias = Medicamentos.buscarDifusa(palabra, diccionario);
+                
+                if(sugerencias.length > 0) {
+                    let html = '<div class="sugerencias">';
+                    sugerencias.slice(0, 5).forEach(s => {
+                        html += `<div class="sugerencia-item" onclick="Visitas.seleccionarSugerenciaVerif('${filaId}', '${s}')">${s}</div>`;
+                    });
+                    html += '</div>';
+                    cont.innerHTML = html;
+                } else {
+                    cont.innerHTML = '';
+                }
+            },
+
+            seleccionarSugerenciaVerif: (filaId, med) => {
+                const fila = document.getElementById(filaId);
+                if(!fila) return;
+                fila.querySelector('.verif-nombre').value = med;
+                const cont = document.getElementById(`sugerencias-verif-${filaId}`);
+                if(cont) cont.innerHTML = '';
+            },
+
             finalizar: () => {
                 const idSucursal = parseInt(document.getElementById('vis-sucursal').value);
                 if(!idSucursal) return alert('Selecciona una sucursal');
@@ -920,7 +1126,6 @@
                 const editandoId = document.getElementById('vis-editando-id').value;
 
                 if(editandoId) {
-                    // 🔹 MODO EDICIÓN
                     const idEditar = parseInt(editandoId);
                     const idx = visitas.findIndex(v => v.id === idEditar);
                     
@@ -931,24 +1136,23 @@
 
                     const visita = visitas[idx];
                     
-                    // Actualizar campos
                     visita.encargado = document.getElementById('vis-encargado').value.trim();
                     visita.metrica = document.getElementById('vis-metrica').value;
                     visita.medicamentosGoes = medicamentosGoes;
                     visita.medicamentosAnaquel = medicamentosAnaquel;
                     visita.observaciones = document.getElementById('vis-observaciones').value.trim();
-                    // visita.horaApertura = document.getElementById('vis-hora-apertura').value;
                     visita.esperaSillas = document.getElementById('vis-espera-sillas').value;
                     visita.esperaFuera = document.getElementById('vis-espera-fuera').value;
                     visita.fechaSurtidoGOES = document.getElementById('vis-fecha-surtido').value || null;
                     
-                    // 🔹 Marcar fecha de modificación para el historial de medicamentos
+                    // 🔹 Guardar verificaciones
+                    visita.verificacionMedicamentos = Visitas.obtenerVerificaciones();
+                    
                     visita.ultimaModificacion = new Date().toISOString();
                     
                     visitas[idx] = visita;
                     DB.set('visitas', visitas);
 
-                    // Resetear campo de edición
                     document.getElementById('vis-editando-id').value = '';
 
                     Medicamentos.agregarNuevos(medicamentosGoes);
@@ -961,7 +1165,6 @@
                         UI.toast('✅ Visita actualizada.');
                     });
                 } else {
-                    // 🔹 MODO NUEVA VISITA
                     const visita = {
                         id: Date.now(),
                         fecha: new Date().toISOString().split('T')[0],
@@ -975,10 +1178,11 @@
                         medicamentosGoes,
                         medicamentosAnaquel,
                         observaciones: document.getElementById('vis-observaciones').value.trim(),
-                        // horaApertura: document.getElementById('vis-hora-apertura').value,
                         esperaSillas: document.getElementById('vis-espera-sillas').value,
                         esperaFuera: document.getElementById('vis-espera-fuera').value,
                         fechaSurtidoGOES: document.getElementById('vis-fecha-surtido').value || null,
+                        // 🔹 Guardar verificaciones
+                        verificacionMedicamentos: Visitas.obtenerVerificaciones(),
                         ultimaModificacion: new Date().toISOString(),
                         alerta: null
                     };
@@ -1001,48 +1205,44 @@
                 Inicio.render();
             },
             editar: (id) => {
-                    const visitas = DB.get('visitas') || [];
-                    const visita = visitas.find(v => v.id === id);
-                    if(!visita) return;
+                const visitas = DB.get('visitas') || [];
+                const visita = visitas.find(v => v.id === id);
+                if(!visita) return;
 
-                    // Cerrar modal de detalle
-                    UI.closeModal('modal-detalle');
+                UI.closeModal('modal-detalle');
+                UI.openModal('modal-visita');
 
-                    // Abrir formulario de visita
-                    UI.openModal('modal-visita');
+                setTimeout(() => {
+                    document.getElementById('vis-editando-id').value = id;
+                    document.getElementById('vis-sucursal').value = visita.idSucursal;
+                    
+                    Visitas.cargarHistorialMeds();
 
-                    // Esperar un momento para que el DOM se actualice
-                    setTimeout(() => {
-                        // 🔹 Marcar que estamos editando esta visita
-                        document.getElementById('vis-editando-id').value = id;
-                        
-                        // Seleccionar la sucursal
-                        document.getElementById('vis-sucursal').value = visita.idSucursal;
-                        
-                        // Cargar historial de medicamentos
-                        Visitas.cargarHistorialMeds();
+                    document.getElementById('vis-encargado').value = visita.encargado || '';
+                    document.getElementById('vis-metrica').value = visita.metrica || '';
+                    
+                    if(visita.medicamentosGoes && visita.medicamentosGoes.length > 0) {
+                        document.getElementById('vis-medicamentos-goes').value = visita.medicamentosGoes.join('\n');
+                    }
+                    
+                    if(visita.medicamentosAnaquel && visita.medicamentosAnaquel.length > 0) {
+                        document.getElementById('vis-medicamentos-anaquel').value = visita.medicamentosAnaquel.join('\n');
+                    }
+                    
+                    document.getElementById('vis-observaciones').value = visita.observaciones || '';
+                    document.getElementById('vis-espera-sillas').value = visita.esperaSillas || '';
+                    document.getElementById('vis-espera-fuera').value = visita.esperaFuera || '';
+                    document.getElementById('vis-fecha-surtido').value = visita.fechaSurtidoGOES || '';
+                    
+                    // 🔹 Cargar verificaciones en modo edición
+                    document.getElementById('verificacion-lista').innerHTML = '';
+                    if(visita.verificacionMedicamentos && visita.verificacionMedicamentos.length > 0) {
+                        visita.verificacionMedicamentos.forEach(v => Visitas.agregarFilaVerificacion(v));
+                    }
+                }, 100);
 
-                        // Llenar los campos con los datos de la visita
-                        document.getElementById('vis-encargado').value = visita.encargado || '';
-                        document.getElementById('vis-metrica').value = visita.metrica || '';
-                        
-                        if(visita.medicamentosGoes && visita.medicamentosGoes.length > 0) {
-                            document.getElementById('vis-medicamentos-goes').value = visita.medicamentosGoes.join('\n');
-                        }
-                        
-                        if(visita.medicamentosAnaquel && visita.medicamentosAnaquel.length > 0) {
-                            document.getElementById('vis-medicamentos-anaquel').value = visita.medicamentosAnaquel.join('\n');
-                        }
-                        
-                        document.getElementById('vis-observaciones').value = visita.observaciones || '';
-                        // document.getElementById('vis-hora-apertura').value = visita.horaApertura || '';
-                        document.getElementById('vis-espera-sillas').value = visita.esperaSillas || '';
-                        document.getElementById('vis-espera-fuera').value = visita.esperaFuera || '';
-                        document.getElementById('vis-fecha-surtido').value = visita.fechaSurtidoGOES || '';
-                    }, 100);
-
-                    UI.toast('✏️ Editando visita - Los datos se actualizarán al guardar');
-                },
+                UI.toast('✏️ Editando visita - Los datos se actualizarán al guardar');
+            },
             generarReporteBreve: (visita) => {
                 let metricaLabel = '';
                 if(visita.tipoSucursal === 'Farmacia') metricaLabel = 'Recetas dispensadas';
@@ -1056,15 +1256,12 @@
 Atiende: *${visita.encargado || 'N/A'}*
 ${metricaLabel}: *${visita.metrica || '0'}*`;
 
-                // 🔹 Solo mostrar medicamentos si es Farmacia
                 if(visita.tipoSucursal === 'Farmacia') {
-                    // Formato lista para GOES
                     let medsGoesTexto = 'Ninguno';
                     if(visita.medicamentosGoes && visita.medicamentosGoes.length > 0) {
                         medsGoesTexto = '\n' + visita.medicamentosGoes.map(m => `• ${m}`).join('\n');
                     }
                     
-                    // Formato lista para Anaquel
                     let medsAnaquelTexto = 'Ninguno';
                     if(visita.medicamentosAnaquel && visita.medicamentosAnaquel.length > 0) {
                         medsAnaquelTexto = '\n' + visita.medicamentosAnaquel.map(m => `• ${m}`).join('\n');
@@ -1075,6 +1272,18 @@ ${metricaLabel}: *${visita.metrica || '0'}*`;
                     
                     if(visita.fechaSurtidoGOES) {
                         reporte += `\n\nÚltima fecha de surtido GOES: *${visita.fechaSurtidoGOES}*`;
+                    }
+
+                    // 🔹 Agregar verificación al reporte breve
+                    if(visita.verificacionMedicamentos && visita.verificacionMedicamentos.length > 0) {
+                        reporte += `\n\n🔍 *VERIFICACIÓN DE MEDICAMENTOS:*`;
+                        visita.verificacionMedicamentos.forEach(v => {
+                            const diff = parseInt(v.diferencia);
+                            const emoji = diff < 0 ? '🟡' : diff > 0 ? '🟡' : '⚪';
+                            reporte += `\n${emoji} *${v.nombre}*`;
+                            reporte += `\n   ERP: ${v.cantidadERP} | Físico: ${v.cantidadFisico} | Diff: ${v.diferencia}`;
+                            if(v.observacion) reporte += `\n   Obs: ${v.observacion}`;
+                        });
                     }
                 }
 
@@ -1185,301 +1394,295 @@ ${metricaLabel}: *${visita.metrica || '0'}*`;
         // ALERTAS
         // ==========================================
         const Alertas = {
-                generar: (tipo) => {
-                    const idSucursal = parseInt(document.getElementById('vis-sucursal').value);
-                    if(!idSucursal) return alert('Selecciona una sucursal primero');
+            generar: (tipo) => {
+                const idSucursal = parseInt(document.getElementById('vis-sucursal').value);
+                if(!idSucursal) return alert('Selecciona una sucursal primero');
 
-                    const sucursal = DB.get('sucursales').find(s => s.id === idSucursal);
-                    const config = DB.get('config');
-                    
-                    // Guardar datos temporales del formulario
-                    const datosForm = {
-                        sucursal: sucursal,
-                        config: config,
-                        encargado: document.getElementById('vis-encargado').value.trim() || 'N/A',
-                        metrica: document.getElementById('vis-metrica').value || '0',
-                        medicamentosGoes: document.getElementById('vis-medicamentos-goes').value.split('\n').map(m => m.trim()).filter(m => m.length > 0),
-                        medicamentosAnaquel: document.getElementById('vis-medicamentos-anaquel').value.split('\n').map(m => m.trim()).filter(m => m.length > 0),
-                        observaciones: document.getElementById('vis-observaciones').value.trim() || '',
-                        // horaApertura: document.getElementById('vis-hora-apertura').value || '',
-                        esperaSillas: document.getElementById('vis-espera-sillas').value || '0',
-                        esperaFuera: document.getElementById('vis-espera-fuera').value || '0'
-                    };
+                const sucursal = DB.get('sucursales').find(s => s.id === idSucursal);
+                const config = DB.get('config');
+                
+                const datosForm = {
+                    sucursal: sucursal,
+                    config: config,
+                    encargado: document.getElementById('vis-encargado').value.trim() || 'N/A',
+                    metrica: document.getElementById('vis-metrica').value || '0',
+                    medicamentosGoes: document.getElementById('vis-medicamentos-goes').value.split('\n').map(m => m.trim()).filter(m => m.length > 0),
+                    medicamentosAnaquel: document.getElementById('vis-medicamentos-anaquel').value.split('\n').map(m => m.trim()).filter(m => m.length > 0),
+                    observaciones: document.getElementById('vis-observaciones').value.trim() || '',
+                    esperaSillas: document.getElementById('vis-espera-sillas').value || '0',
+                    esperaFuera: document.getElementById('vis-espera-fuera').value || '0'
+                };
 
-                    // Abrir modal de alerta
-                    Alertas.mostrarModalAlerta(tipo, datosForm);
-                },
+                Alertas.mostrarModalAlerta(tipo, datosForm);
+            },
 
-                mostrarModalAlerta: (tipo, datos) => {
-                    const modalContent = document.querySelector('#modal-alerta .modal-content');
-                    let html = '';
+            mostrarModalAlerta: (tipo, datos) => {
+                const modalContent = document.querySelector('#modal-alerta .modal-content');
+                let html = '';
 
-                    if(datos.sucursal.tipo === 'Farmacia') {
-                        html = Alertas.generarFormularioFarmacia(tipo, datos);
-                    } else if(datos.sucursal.tipo === 'Laboratorio') {
-                        html = Alertas.generarFormularioLaboratorio(tipo, datos);
-                    } else if(datos.sucursal.tipo === 'Imagen') {
-                        html = Alertas.generarFormularioImagen(tipo, datos);
-                    }
+                if(datos.sucursal.tipo === 'Farmacia') {
+                    html = Alertas.generarFormularioFarmacia(tipo, datos);
+                } else if(datos.sucursal.tipo === 'Laboratorio') {
+                    html = Alertas.generarFormularioLaboratorio(tipo, datos);
+                } else if(datos.sucursal.tipo === 'Imagen') {
+                    html = Alertas.generarFormularioImagen(tipo, datos);
+                }
 
-                    modalContent.innerHTML = html;
-                    UI.openModal('modal-alerta');
-                },
+                modalContent.innerHTML = html;
+                UI.openModal('modal-alerta');
+            },
 
-                generarFormularioFarmacia: (tipo, datos) => {
-                    const motivos = [
-                        'Servicio lento',
-                        'Mala atención',
-                        'Diferencia entre existencia física y sistema',
-                        'Problema Portal TCA',
-                        'Accesos bloqueados',
-                        'Paciente sin dispensación o sin alternativa',
-                        'Otro que afecte la atención'
-                    ];
+            generarFormularioFarmacia: (tipo, datos) => {
+                const motivos = [
+                    'Servicio lento',
+                    'Mala atención',
+                    'Diferencia entre existencia física y sistema',
+                    'Problema Portal TCA',
+                    'Accesos bloqueados',
+                    'Paciente sin dispensación o sin alternativa',
+                    'Otro que afecte la atención'
+                ];
 
-                    let opcionesMotivo = '<option value="">Seleccionar...</option>';
-                    motivos.forEach(m => {
-                        opcionesMotivo += `<option value="${m}">${m}</option>`;
-                    });
+                let opcionesMotivo = '<option value="">Seleccionar...</option>';
+                motivos.forEach(m => {
+                    opcionesMotivo += `<option value="${m}">${m}</option>`;
+                });
 
-                    return `
-                        <div class="modal-header">
-                            <h3>🚨 Alerta Temprana - Farmacia</h3>
-                            <span class="close-btn" onclick="UI.closeModal('modal-alerta')">&times;</span>
-                        </div>
+                return `
+                    <div class="modal-header">
+                        <h3>🚨 Alerta Temprana - Farmacia</h3>
+                        <span class="close-btn" onclick="UI.closeModal('modal-alerta')">&times;</span>
+                    </div>
+                    <div class="form-group">
+                        <label>👥 Supervisor</label>
+                        <input type="text" id="alerta-supervisor" placeholder="Nombre del supervisor" value="Waldir Muñoz">
+                    </div>
+                    <div class="form-group">
+                        <label>⚠️ Motivo de la alerta (selecciona uno)</label>
+                        <select id="alerta-motivo" onchange="Alertas.actualizarTextosFarmacia()">
+                            ${opcionesMotivo}
+                        </select>
+                        <input type="text" id="alerta-motivo-otro" placeholder="Si es 'Otro', especifica..." style="margin-top:5px; display:none;">
+                    </div>
+                    <div class="form-group">
+                        <label>🛠️ Acción tomada en sitio</label>
+                        <textarea id="alerta-accion" placeholder="Describe la acción realizada..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Responsable del seguimiento</label>
+                        <input type="text" id="alerta-responsable" placeholder="Nombre del responsable">
+                    </div>
+                    <div class="form-group">
+                        <label>🔄 ¿Cuenta con # ticket de Call Center?</label>
+                        <select id="alerta-tiene-ticket" onchange="Alertas.toggleTicketFarmacia()">
+                            <option value="No">No</option>
+                            <option value="Sí">Sí</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="alerta-num-ticket-container" style="display:none;">
+                        <label>🔄 # de ticket</label>
+                        <input type="text" id="alerta-num-ticket" placeholder="Número de ticket">
+                    </div>
+                    <div class="form-group">
+                        <label>📝 Comentario breve</label>
+                        <textarea id="alerta-comentario" placeholder="Comentario adicional..."></textarea>
+                    </div>
+                    <button class="btn btn-success" onclick="Alertas.generarReporteFarmacia()">📋 Generar y Copiar Reporte</button>
+                `;
+            },
+
+            generarFormularioLaboratorio: (tipo, datos) => {
+                const itemsSemaforo = [
+                    {nombre: 'Operación', id: 'operacion'},
+                    {nombre: 'Personal', id: 'personal'},
+                    {nombre: 'Infraestructura', id: 'infraestructura'},
+                    {nombre: 'Insumos', id: 'insumos'},
+                    {nombre: 'P2H', id: 'p2h'},
+                    {nombre: 'Pacientes en espera fuera de sucursal (5+ pacientes)', id: 'pacientes-fuera'},
+                    {nombre: 'Cubículos de toma de presión limitados/Inhabilitados', id: 'cubiculos'}
+                ];
+                
+                let semaforoHTML = '';
+                itemsSemaforo.forEach(item => {
+                    semaforoHTML += `
                         <div class="form-group">
-                            <label>👥 Supervisor</label>
-                            <input type="text" id="alerta-supervisor" placeholder="Nombre del supervisor" value="Waldir Muñoz">
-                        </div>
-                        <div class="form-group">
-                            <label>⚠️ Motivo de la alerta (selecciona uno)</label>
-                            <select id="alerta-motivo" onchange="Alertas.actualizarTextosFarmacia()">
-                                ${opcionesMotivo}
+                            <label>${item.nombre}</label>
+                            <select id="semaforo-${item.id}">
+                                <option value="🟡">🟡 Amarillo</option>
+                                <option value="🔴">🔴 Rojo</option>
                             </select>
-                            <input type="text" id="alerta-motivo-otro" placeholder="Si es 'Otro', especifica..." style="margin-top:5px; display:none;">
+                            <input type="text" id="obs-${item.id}" placeholder="Observación..." style="margin-top:5px;">
                         </div>
-                        <div class="form-group">
-                            <label>🛠️ Acción tomada en sitio</label>
-                            <textarea id="alerta-accion" placeholder="Describe la acción realizada..."></textarea>
-                        </div>
-                        <div class="form-group">
-                            <label>Responsable del seguimiento</label>
-                            <input type="text" id="alerta-responsable" placeholder="Nombre del responsable">
-                        </div>
-                        <div class="form-group">
-                            <label>🔄 ¿Cuenta con # ticket de Call Center?</label>
-                            <select id="alerta-tiene-ticket" onchange="Alertas.toggleTicketFarmacia()">
-                                <option value="No">No</option>
-                                <option value="Sí">Sí</option>
-                            </select>
-                        </div>
-                        <div class="form-group" id="alerta-num-ticket-container" style="display:none;">
-                            <label>🔄 # de ticket</label>
-                            <input type="text" id="alerta-num-ticket" placeholder="Número de ticket">
-                        </div>
-                        <div class="form-group">
-                            <label>📝 Comentario breve</label>
-                            <textarea id="alerta-comentario" placeholder="Comentario adicional..."></textarea>
-                        </div>
-                        <button class="btn btn-success" onclick="Alertas.generarReporteFarmacia()">📋 Generar y Copiar Reporte</button>
                     `;
-                },
+                });
 
-                generarFormularioLaboratorio: (tipo, datos) => {
-                    const itemsSemaforo = [
-                        {nombre: 'Operación', id: 'operacion'},
-                        {nombre: 'Personal', id: 'personal'},
-                        {nombre: 'Infraestructura', id: 'infraestructura'},
-                        {nombre: 'Insumos', id: 'insumos'},
-                        {nombre: 'P2H', id: 'p2h'},
-                        {nombre: 'Pacientes en espera fuera de sucursal (5+ pacientes)', id: 'pacientes-fuera'},
-                        {nombre: 'Cubículos de toma de presión limitados/Inhabilitados', id: 'cubiculos'}
-                    ];
-                    
-                    let semaforoHTML = '';
-                    itemsSemaforo.forEach(item => {
-                        semaforoHTML += `
-                            <div class="form-group">
-                                <label>${item.nombre}</label>
-                                <select id="semaforo-${item.id}">
-                                    <option value="🟡">🟡 Amarillo</option>
-                                    <option value="🔴">🔴 Rojo</option>
-                                </select>
-                                <input type="text" id="obs-${item.id}" placeholder="Observación..." style="margin-top:5px;">
-                            </div>
-                        `;
-                    });
+                return `
+                    <div class="modal-header">
+                        <h3>${tipo === 'roja' ? '🔴 Alerta Roja' : '🟡 Alerta Amarilla'} - Laboratorio</h3>
+                        <span class="close-btn" onclick="UI.closeModal('modal-alerta')">&times;</span>
+                    </div>
+                    <div class="form-group">
+                        <label>🔓 Hora de apertura</label>
+                        <input type="text" id="alerta-hora-apertura" value="${datos.horaApertura || ''}" placeholder="HH:MM">
+                    </div>
+                    <div class="form-group">
+                        <label>🚦 Semáforo General</label>
+                        ${semaforoHTML}
+                    </div>
+                    <div class="form-group">
+                        <label>Nivel de alerta</label>
+                        <select id="alerta-nivel">
+                            <option value="Amarillo" ${tipo === 'amarilla' ? 'selected' : ''}>🟡 Amarillo</option>
+                            <option value="Rojo" ${tipo === 'roja' ? 'selected' : ''}>🔴 Rojo</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Hallazgo principal</label>
+                        <textarea id="alerta-hallazgo" placeholder="Describe el hallazgo principal..."></textarea>
+                    </div>
+                    <button class="btn btn-success" onclick="Alertas.generarReporteLaboratorio()">📋 Generar y Copiar Reporte</button>
+                `;
+            },
 
-                    return `
-                        <div class="modal-header">
-                            <h3>${tipo === 'roja' ? '🔴 Alerta Roja' : '🟡 Alerta Amarilla'} - Laboratorio</h3>
-                            <span class="close-btn" onclick="UI.closeModal('modal-alerta')">&times;</span>
-                        </div>
+            generarFormularioImagen: (tipo, datos) => {
+                const itemsSemaforo = [
+                    {nombre: 'Operación', id: 'operacion'},
+                    {nombre: 'Personal', id: 'personal'},
+                    {nombre: 'Infraestructura', id: 'infraestructura'},
+                    {nombre: 'Insumos', id: 'insumos'},
+                    {nombre: 'P2H', id: 'p2h'}
+                ];
+                
+                let semaforoHTML = '';
+                itemsSemaforo.forEach(item => {
+                    semaforoHTML += `
                         <div class="form-group">
-                            <label>🔓 Hora de apertura</label>
-                            <input type="text" id="alerta-hora-apertura" value="${datos.horaApertura}" placeholder="HH:MM">
-                        </div>
-                        <div class="form-group">
-                            <label>🚦 Semáforo General</label>
-                            ${semaforoHTML}
-                        </div>
-                        <div class="form-group">
-                            <label>Nivel de alerta</label>
-                            <select id="alerta-nivel">
-                                <option value="Amarillo" ${tipo === 'amarilla' ? 'selected' : ''}>🟡 Amarillo</option>
-                                <option value="Rojo" ${tipo === 'roja' ? 'selected' : ''}>🔴 Rojo</option>
+                            <label>${item.nombre}</label>
+                            <select id="semaforo-${item.id}">
+                                <option value="🟡">🟡 Amarillo</option>
+                                <option value="🔴">🔴 Rojo</option>
                             </select>
+                            <input type="text" id="obs-${item.id}" placeholder="Observación..." style="margin-top:5px;">
                         </div>
-                        <div class="form-group">
-                            <label>Hallazgo principal</label>
-                            <textarea id="alerta-hallazgo" placeholder="Describe el hallazgo principal..."></textarea>
-                        </div>
-                        <button class="btn btn-success" onclick="Alertas.generarReporteLaboratorio()">📋 Generar y Copiar Reporte</button>
                     `;
-                },
+                });
 
-                generarFormularioImagen: (tipo, datos) => {
-                    const itemsSemaforo = [
-                        {nombre: 'Operación', id: 'operacion'},
-                        {nombre: 'Personal', id: 'personal'},
-                        {nombre: 'Infraestructura', id: 'infraestructura'},
-                        {nombre: 'Insumos', id: 'insumos'},
-                        {nombre: 'P2H', id: 'p2h'}
-                    ];
-                    
-                    let semaforoHTML = '';
-                    itemsSemaforo.forEach(item => {
-                        semaforoHTML += `
-                            <div class="form-group">
-                                <label>${item.nombre}</label>
-                                <select id="semaforo-${item.id}">
-                                    <option value="🟡">🟡 Amarillo</option>
-                                    <option value="🔴">🔴 Rojo</option>
-                                </select>
-                                <input type="text" id="obs-${item.id}" placeholder="Observación..." style="margin-top:5px;">
-                            </div>
-                        `;
-                    });
+                return `
+                    <div class="modal-header">
+                        <h3>${tipo === 'roja' ? '🔴 Alerta Roja' : '🟡 Alerta Amarilla'} - Centro de Imagen</h3>
+                        <span class="close-btn" onclick="UI.closeModal('modal-alerta')">&times;</span>
+                    </div>
+                    <div class="form-group">
+                        <label>🔓 Hora de apertura</label>
+                        <input type="text" id="alerta-hora-apertura" value="${datos.horaApertura || ''}" placeholder="HH:MM">
+                    </div>
+                    <div class="form-group">
+                        <label>Personas en espera sin sillas internas</label>
+                        <input type="number" id="alerta-espera-sillas" value="${datos.esperaSillas}" placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Personas en espera fuera de sucursal</label>
+                        <input type="number" id="alerta-espera-fuera" value="${datos.esperaFuera}" placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <label>🚦 Semáforo General</label>
+                        ${semaforoHTML}
+                    </div>
+                    <div class="form-group">
+                        <label>Nivel de alerta</label>
+                        <select id="alerta-nivel">
+                            <option value="Amarillo" ${tipo === 'amarilla' ? 'selected' : ''}>🟡 Amarillo</option>
+                            <option value="Rojo" ${tipo === 'roja' ? 'selected' : ''}>🔴 Rojo</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Hallazgo principal</label>
+                        <textarea id="alerta-hallazgo" placeholder="Describe el hallazgo principal..."></textarea>
+                    </div>
+                    <button class="btn btn-success" onclick="Alertas.generarReporteImagen()">📋 Generar y Copiar Reporte</button>
+                `;
+            },
 
-                    return `
-                        <div class="modal-header">
-                            <h3>${tipo === 'roja' ? '🔴 Alerta Roja' : '🟡 Alerta Amarilla'} - Centro de Imagen</h3>
-                            <span class="close-btn" onclick="UI.closeModal('modal-alerta')">&times;</span>
-                        </div>
-                        <div class="form-group">
-                            <label>🔓 Hora de apertura</label>
-                            <input type="text" id="alerta-hora-apertura" value="${datos.horaApertura}" placeholder="HH:MM">
-                        </div>
-                        <div class="form-group">
-                            <label>Personas en espera sin sillas internas</label>
-                            <input type="number" id="alerta-espera-sillas" value="${datos.esperaSillas}" placeholder="0">
-                        </div>
-                        <div class="form-group">
-                            <label>Personas en espera fuera de sucursal</label>
-                            <input type="number" id="alerta-espera-fuera" value="${datos.esperaFuera}" placeholder="0">
-                        </div>
-                        <div class="form-group">
-                            <label>🚦 Semáforo General</label>
-                            ${semaforoHTML}
-                        </div>
-                        <div class="form-group">
-                            <label>Nivel de alerta</label>
-                            <select id="alerta-nivel">
-                                <option value="Amarillo" ${tipo === 'amarilla' ? 'selected' : ''}>🟡 Amarillo</option>
-                                <option value="Rojo" ${tipo === 'roja' ? 'selected' : ''}>🔴 Rojo</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Hallazgo principal</label>
-                            <textarea id="alerta-hallazgo" placeholder="Describe el hallazgo principal..."></textarea>
-                        </div>
-                        <button class="btn btn-success" onclick="Alertas.generarReporteImagen()">📋 Generar y Copiar Reporte</button>
-                    `;
-                },
+            actualizarTextosFarmacia: () => {
+                const motivo = document.getElementById('alerta-motivo').value;
+                const otroInput = document.getElementById('alerta-motivo-otro');
+                const accionTextarea = document.getElementById('alerta-accion');
+                
+                if(motivo === 'Otro que afecte la atención') {
+                    otroInput.style.display = 'block';
+                } else {
+                    otroInput.style.display = 'none';
+                    otroInput.value = '';
+                }
+                
+                if(motivo === 'Paciente sin dispensación o sin alternativa') {
+                    accionTextarea.value = 'Se refiere a pacientes a dispensar medicamento pendiente a demás farmacias disponibles del programa';
+                } else if(motivo === 'Accesos bloqueados') {
+                    accionTextarea.value = 'Se solicita información sobre dependiente para escalar caso y solicitar liberación de usuarios';
+                } else if(motivo === 'Problema Portal TCA') {
+                    accionTextarea.value = 'Se asiste para solventar inconveniente y persiste, se reporta adicionalmente a área de asistencia.';
+                } else if(motivo === 'Servicio lento') {
+                    accionTextarea.value = 'Se verificó operación y se apoyó en la atención de pacientes verificando recetas válidas y documentación correcta para dispensa de medicamento';
+                } else if(motivo === 'Diferencia entre existencia física y sistema') {
+                    accionTextarea.value = 'Se verificó conteo físico y digital, adicional se reportó diferencia al área correspondiente';
+                } else if(motivo === 'Mala atención') {
+                    accionTextarea.value = 'Se atendió al paciente y se dio seguimiento con el encargado de sucursal para la retroalimentación a dependiente de incidente';
+                } else {
+                    accionTextarea.value = '';
+                }
+            },
 
-                actualizarTextosFarmacia: () => {
-                    const motivo = document.getElementById('alerta-motivo').value;
-                    const otroInput = document.getElementById('alerta-motivo-otro');
-                    const accionTextarea = document.getElementById('alerta-accion');
-                    
-                    // Mostrar campo "Otro" solo si se selecciona esa opción
-                    if(motivo === 'Otro que afecte la atención') {
-                        otroInput.style.display = 'block';
+            toggleTicketFarmacia: () => {
+                const tieneTicket = document.getElementById('alerta-tiene-ticket').value;
+                const container = document.getElementById('alerta-num-ticket-container');
+                
+                if(tieneTicket === 'Sí') {
+                    container.style.display = 'block';
+                } else {
+                    container.style.display = 'none';
+                    document.getElementById('alerta-num-ticket').value = '';
+                }
+            },
+
+            generarReporteFarmacia: () => {
+                const idSucursal = parseInt(document.getElementById('vis-sucursal').value);
+                const sucursal = DB.get('sucursales').find(s => s.id === idSucursal);
+                const config = DB.get('config');
+                const fechaHora = new Date().toLocaleString('es-MX');
+
+                const supervisor = document.getElementById('alerta-supervisor').value || '';
+                const motivo = document.getElementById('alerta-motivo').value || 'No especificado';
+                const motivoOtro = document.getElementById('alerta-motivo-otro').value;
+                const motivoFinal = motivo === 'Otro que afecte la atención' && motivoOtro 
+                    ? `Otro que afecte la atención: ${motivoOtro}` 
+                    : motivo;
+                const accion = document.getElementById('alerta-accion').value || '';
+                const responsable = document.getElementById('alerta-responsable').value || '';
+                const tieneTicket = document.getElementById('alerta-tiene-ticket').value;
+                const numTicket = document.getElementById('alerta-num-ticket').value || '';
+                const comentario = document.getElementById('alerta-comentario').value || '';
+
+                const motivosLista = [
+                    'Servicio lento',
+                    'Mala atención',
+                    'Diferencia entre existencia física y sistema',
+                    'Problema Portal TCA',
+                    'Accesos bloqueados',
+                    'Paciente sin dispensación o sin alternativa',
+                    'Otro que afecte la atención'
+                ];
+                
+                let motivosTexto = '';
+                motivosLista.forEach(m => {
+                    const check = m === motivo ? '☑' : '☐';
+                    if(m === 'Otro que afecte la atención' && motivo === 'Otro que afecte la atención') {
+                        motivosTexto += `${check} ${motivoFinal}\n`;
                     } else {
-                        otroInput.style.display = 'none';
-                        otroInput.value = '';
+                        motivosTexto += `${check} ${m}\n`;
                     }
-                    
-                    // Pre-llenar acción según el motivo seleccionado
-                    if(motivo === 'Paciente sin dispensación o sin alternativa') {
-                        accionTextarea.value = 'Se refiere a pacientes a dispensar medicamento pendiente a demás farmacias disponibles del programa';
-                    } else if(motivo === 'Accesos bloqueados') {
-                        accionTextarea.value = 'Se solicita información sobre dependiente para escalar caso y solicitar liberación de usuarios';
-                    } else if(motivo === 'Problema Portal TCA') {
-                        accionTextarea.value = 'Se asiste para solventar inconveniente y persiste, se reporta adiconalmente a área de asistencia.';
-                    } else if(motivo === 'Servicio lento') {
-                        accionTextarea.value = 'Se verificó operación y se apoyó en la atención de pacientes verificando recetas validas y documentación correcta para dispensa de medicamento';
-                    } else if(motivo === 'Diferencia entre existencia física y sistema') {
-                        accionTextarea.value = 'Se verifico conteo físico y digital, adicional se reportó diferencia al área correspondiente';
-                    } else if(motivo === 'Mala atención') {
-                        accionTextarea.value = 'Se atendió al paciente y se dio seguimiento con el encargado de sucursal para la retroalimentación a dependiente de incidente';
-                    } else {
-                        accionTextarea.value = '';
-                    }
-                },
+                });
 
-                toggleTicketFarmacia: () => {
-                    const tieneTicket = document.getElementById('alerta-tiene-ticket').value;
-                    const container = document.getElementById('alerta-num-ticket-container');
-                    
-                    if(tieneTicket === 'Sí') {
-                        container.style.display = 'block';
-                    } else {
-                        container.style.display = 'none';
-                        document.getElementById('alerta-num-ticket').value = '';
-                    }
-                },
-
-                generarReporteFarmacia: () => {
-                    const idSucursal = parseInt(document.getElementById('vis-sucursal').value);
-                    const sucursal = DB.get('sucursales').find(s => s.id === idSucursal);
-                    const config = DB.get('config');
-                    const fechaHora = new Date().toLocaleString('es-MX');
-
-                    const supervisor = document.getElementById('alerta-supervisor').value || '';
-                    const motivo = document.getElementById('alerta-motivo').value || 'No especificado';
-                    const motivoOtro = document.getElementById('alerta-motivo-otro').value;
-                    const motivoFinal = motivo === 'Otro que afecte la atención' && motivoOtro 
-                        ? `Otro que afecte la atención: ${motivoOtro}` 
-                        : motivo;
-                    const accion = document.getElementById('alerta-accion').value || '';
-                    const responsable = document.getElementById('alerta-responsable').value || '';
-                    const tieneTicket = document.getElementById('alerta-tiene-ticket').value;
-                    const numTicket = document.getElementById('alerta-num-ticket').value || '';
-                    const comentario = document.getElementById('alerta-comentario').value || '';
-
-                    // Construir los checkboxes del motivo
-                    const motivosLista = [
-                        'Servicio lento',
-                        'Mala atención',
-                        'Diferencia entre existencia física y sistema',
-                        'Problema Portal TCA',
-                        'Accesos bloqueados',
-                        'Paciente sin dispensación o sin alternativa',
-                        'Otro que afecte la atención'
-                    ];
-                    
-                    let motivosTexto = '';
-                    motivosLista.forEach(m => {
-                        const check = m === motivo ? '☑' : '☐';
-                        if(m === 'Otro que afecte la atención' && motivo === 'Otro que afecte la atención') {
-                            motivosTexto += `${check} ${motivoFinal}\n`;
-                        } else {
-                            motivosTexto += `${check} ${m}\n`;
-                        }
-                    });
-
-                    const reporte = `🚨 ALERTA TEMPRANA — VISITA FARMACIA DrSV
+                const reporte = `🚨 ALERTA TEMPRANA — VISITA FARMACIA DrSV
 
 📅 Fecha / hora: ${fechaHora}
 👤 Visitador: ${config.visitador || 'N/A'}
@@ -1507,51 +1710,51 @@ ${responsable}
 📝 Comentario breve:
 ${comentario}`;
 
-                    navigator.clipboard.writeText(reporte).then(() => {
-                        UI.toast('✅ Alerta copiada al portapapeles');
-                        UI.closeModal('modal-alerta');
-                    }).catch(() => {
-                        const textArea = document.createElement('textarea');
-                        textArea.value = reporte;
-                        textArea.style.cssText = 'position:fixed;left:-9999px;';
-                        document.body.appendChild(textArea);
-                        textArea.select();
-                        document.execCommand('copy');
-                        document.body.removeChild(textArea);
-                        UI.toast('✅ Alerta copiada');
-                        UI.closeModal('modal-alerta');
-                    });
-                },
+                navigator.clipboard.writeText(reporte).then(() => {
+                    UI.toast('✅ Alerta copiada al portapapeles');
+                    UI.closeModal('modal-alerta');
+                }).catch(() => {
+                    const textArea = document.createElement('textarea');
+                    textArea.value = reporte;
+                    textArea.style.cssText = 'position:fixed;left:-9999px;';
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    UI.toast('✅ Alerta copiada');
+                    UI.closeModal('modal-alerta');
+                });
+            },
 
-                generarReporteLaboratorio: () => {
-                    const idSucursal = parseInt(document.getElementById('vis-sucursal').value);
-                    const sucursal = DB.get('sucursales').find(s => s.id === idSucursal);
-                    const config = DB.get('config');
-                    const fechaHora = new Date().toLocaleString('es-MX');
+            generarReporteLaboratorio: () => {
+                const idSucursal = parseInt(document.getElementById('vis-sucursal').value);
+                const sucursal = DB.get('sucursales').find(s => s.id === idSucursal);
+                const config = DB.get('config');
+                const fechaHora = new Date().toLocaleString('es-MX');
 
-                    const horaApertura = document.getElementById('alerta-hora-apertura').value || 'N/A';
-                    const nivel = document.getElementById('alerta-nivel').value;
-                    const nivelEmoji = nivel === 'Rojo' ? '🔴' : '🟡';
-                    const hallazgo = document.getElementById('alerta-hallazgo').value || 'N/A';
+                const horaApertura = document.getElementById('alerta-hora-apertura').value || 'N/A';
+                const nivel = document.getElementById('alerta-nivel').value;
+                const nivelEmoji = nivel === 'Rojo' ? '🔴' : '🟡';
+                const hallazgo = document.getElementById('alerta-hallazgo').value || 'N/A';
 
-                    const itemsSemaforo = [
-                        {nombre: 'Operación', id: 'operacion'},
-                        {nombre: 'Personal', id: 'personal'},
-                        {nombre: 'Infraestructura', id: 'infraestructura'},
-                        {nombre: 'Insumos', id: 'insumos'},
-                        {nombre: 'P2H', id: 'p2h'},
-                        {nombre: 'Pacientes en espera fuera de sucursal (5+ pacientes)', id: 'pacientes-fuera'},
-                        {nombre: 'Cubículos de toma de presión limitados/Inhabilitados', id: 'cubiculos'}
-                    ];
+                const itemsSemaforo = [
+                    {nombre: 'Operación', id: 'operacion'},
+                    {nombre: 'Personal', id: 'personal'},
+                    {nombre: 'Infraestructura', id: 'infraestructura'},
+                    {nombre: 'Insumos', id: 'insumos'},
+                    {nombre: 'P2H', id: 'p2h'},
+                    {nombre: 'Pacientes en espera fuera de sucursal (5+ pacientes)', id: 'pacientes-fuera'},
+                    {nombre: 'Cubículos de toma de presión limitados/Inhabilitados', id: 'cubiculos'}
+                ];
 
-                    let semaforoTexto = '';
-                    itemsSemaforo.forEach(item => {
-                        const color = document.getElementById(`semaforo-${item.id}`)?.value || '🟡';
-                        const obs = document.getElementById(`obs-${item.id}`)?.value || '';
-                        semaforoTexto += `${color} ${item.nombre}: ${obs}\n`;
-                    });
+                let semaforoTexto = '';
+                itemsSemaforo.forEach(item => {
+                    const color = document.getElementById(`semaforo-${item.id}`)?.value || '🟡';
+                    const obs = document.getElementById(`obs-${item.id}`)?.value || '';
+                    semaforoTexto += `${color} ${item.nombre}: ${obs}\n`;
+                });
 
-                    const reporte = `📋 *REPORTE LABS— DOCTOR SV*
+                const reporte = `📋 *REPORTE LABS— DOCTOR SV*
 
 📍 Sucursal: ${sucursal.nombre}
 🧑‍💼 Visitador: ${config.visitador || 'N/A'}
@@ -1567,53 +1770,53 @@ ${semaforoTexto}
 ⚠️ Nivel de alerta: ${nivelEmoji} ${nivel}
 📝 Hallazgo principal: ${hallazgo}
 🆘 Requiere supervisor: 
- ↗️ Escalar a: `;
+↗️ Escalar a: `;
 
-                    navigator.clipboard.writeText(reporte).then(() => {
-                        UI.toast('✅ Alerta copiada al portapapeles');
-                        UI.closeModal('modal-alerta');
-                    }).catch(() => {
-                        const textArea = document.createElement('textarea');
-                        textArea.value = reporte;
-                        textArea.style.cssText = 'position:fixed;left:-9999px;';
-                        document.body.appendChild(textArea);
-                        textArea.select();
-                        document.execCommand('copy');
-                        document.body.removeChild(textArea);
-                        UI.toast('✅ Alerta copiada');
-                        UI.closeModal('modal-alerta');
-                    });
-                },
+                navigator.clipboard.writeText(reporte).then(() => {
+                    UI.toast('✅ Alerta copiada al portapapeles');
+                    UI.closeModal('modal-alerta');
+                }).catch(() => {
+                    const textArea = document.createElement('textarea');
+                    textArea.value = reporte;
+                    textArea.style.cssText = 'position:fixed;left:-9999px;';
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    UI.toast('✅ Alerta copiada');
+                    UI.closeModal('modal-alerta');
+                });
+            },
 
-                generarReporteImagen: () => {
-                    const idSucursal = parseInt(document.getElementById('vis-sucursal').value);
-                    const sucursal = DB.get('sucursales').find(s => s.id === idSucursal);
-                    const config = DB.get('config');
-                    const fechaHora = new Date().toLocaleString('es-MX');
+            generarReporteImagen: () => {
+                const idSucursal = parseInt(document.getElementById('vis-sucursal').value);
+                const sucursal = DB.get('sucursales').find(s => s.id === idSucursal);
+                const config = DB.get('config');
+                const fechaHora = new Date().toLocaleString('es-MX');
 
-                    const horaApertura = document.getElementById('alerta-hora-apertura').value || 'N/A';
-                    const esperaSillas = document.getElementById('alerta-espera-sillas').value || '0';
-                    const esperaFuera = document.getElementById('alerta-espera-fuera').value || '0';
-                    const nivel = document.getElementById('alerta-nivel').value;
-                    const nivelEmoji = nivel === 'Rojo' ? '🔴' : '🟡';
-                    const hallazgo = document.getElementById('alerta-hallazgo').value || 'N/A';
+                const horaApertura = document.getElementById('alerta-hora-apertura').value || 'N/A';
+                const esperaSillas = document.getElementById('alerta-espera-sillas').value || '0';
+                const esperaFuera = document.getElementById('alerta-espera-fuera').value || '0';
+                const nivel = document.getElementById('alerta-nivel').value;
+                const nivelEmoji = nivel === 'Rojo' ? '🔴' : '🟡';
+                const hallazgo = document.getElementById('alerta-hallazgo').value || 'N/A';
 
-                    const itemsSemaforo = [
-                        {nombre: 'Operación', id: 'operacion'},
-                        {nombre: 'Personal', id: 'personal'},
-                        {nombre: 'Infraestructura', id: 'infraestructura'},
-                        {nombre: 'Insumos', id: 'insumos'},
-                        {nombre: 'P2H', id: 'p2h'}
-                    ];
+                const itemsSemaforo = [
+                    {nombre: 'Operación', id: 'operacion'},
+                    {nombre: 'Personal', id: 'personal'},
+                    {nombre: 'Infraestructura', id: 'infraestructura'},
+                    {nombre: 'Insumos', id: 'insumos'},
+                    {nombre: 'P2H', id: 'p2h'}
+                ];
 
-                    let semaforoTexto = '';
-                    itemsSemaforo.forEach(item => {
-                        const color = document.getElementById(`semaforo-${item.id}`)?.value || '🟡';
-                        const obs = document.getElementById(`obs-${item.id}`)?.value || '';
-                        semaforoTexto += `${color} *${item.nombre}:* ${obs}\n`;
-                    });
+                let semaforoTexto = '';
+                itemsSemaforo.forEach(item => {
+                    const color = document.getElementById(`semaforo-${item.id}`)?.value || '🟡';
+                    const obs = document.getElementById(`obs-${item.id}`)?.value || '';
+                    semaforoTexto += `${color} *${item.nombre}:* ${obs}\n`;
+                });
 
-const reporte = `📋 *REPORTE IMAGEN — DOCTOR SV*
+                const reporte = `📋 *REPORTE IMAGEN — DOCTOR SV*
 
 📍 *Sucursal:* ${sucursal.nombre}
 🧑‍💼 *Visitador:* ${config.visitador || 'N/A'}
@@ -1638,27 +1841,26 @@ ${semaforoTexto}
 
 📷 _Se anexan fotos_`;
 
-                    navigator.clipboard.writeText(reporte).then(() => {
-                        UI.toast('✅ Alerta copiada al portapapeles');
-                        UI.closeModal('modal-alerta');
-                    }).catch(() => {
-                        const textArea = document.createElement('textarea');
-                        textArea.value = reporte;
-                        textArea.style.cssText = 'position:fixed;left:-9999px;';
-                        document.body.appendChild(textArea);
-                        textArea.select();
-                        document.execCommand('copy');
-                        document.body.removeChild(textArea);
-                        UI.toast('✅ Alerta copiada');
-                        UI.closeModal('modal-alerta');
-                    });
-                },
+                navigator.clipboard.writeText(reporte).then(() => {
+                    UI.toast('✅ Alerta copiada al portapapeles');
+                    UI.closeModal('modal-alerta');
+                }).catch(() => {
+                    const textArea = document.createElement('textarea');
+                    textArea.value = reporte;
+                    textArea.style.cssText = 'position:fixed;left:-9999px;';
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    UI.toast('✅ Alerta copiada');
+                    UI.closeModal('modal-alerta');
+                });
+            },
 
-                copiar: () => {
-                    // Esta función ya no se usa, pero la dejamos por compatibilidad
-                    UI.toast('Función no utilizada');
-                }
-            };
+            copiar: () => {
+                UI.toast('Función no utilizada');
+            }
+        };
 
         // ==========================================
         // HISTORIAL
@@ -1712,7 +1914,21 @@ ${semaforoTexto}
                     html += `<p><strong>Última fecha de surtido GOES:</strong> ${visita.fechaSurtidoGOES}</p>`;
                 }
 
-                html += `<p><strong>Observaciones:</strong> ${visita.observaciones || 'Sin observaciones'}</p>`;
+                // 🔹 Mostrar verificaciones en el detalle
+                if(visita.tipoSucursal === 'Farmacia' && visita.verificacionMedicamentos && visita.verificacionMedicamentos.length > 0) {
+                    html += `<p style="margin-top:15px;"><strong>🔍 Verificación de medicamentos:</strong></p>`;
+                    visita.verificacionMedicamentos.forEach(v => {
+                        const diff = parseInt(v.diferencia);
+                        const color = diff < 0 ? 'var(--danger)' : diff > 0 ? 'var(--success)' : 'var(--text-sec)';
+                        html += `<div style="background:var(--primary-light); padding:8px; border-radius:6px; margin-bottom:5px; border-left:3px solid ${color};">
+                            <strong>${v.nombre}</strong><br>
+                            <small>ERP: ${v.cantidadERP} | Físico: ${v.cantidadFisico} | Diff: ${v.diferencia}</small>
+                            ${v.observacion ? `<br><small>Obs: ${v.observacion}</small>` : ''}
+                        </div>`;
+                    });
+                }
+
+                html += `<p style="margin-top:15px;"><strong>Observaciones:</strong> ${visita.observaciones || 'Sin observaciones'}</p>`;
                 html += `<button class="btn btn-warning" onclick="Visitas.editar(${visita.id})" style="margin-top:15px;">✏️ Editar Visita</button>`;
 
                 document.getElementById('detalle-contenido').innerHTML = html;
@@ -1748,7 +1964,6 @@ ${semaforoTexto}
                     const fechaLimite = hace7Dias.toISOString().split('T')[0];
                     visitasFiltradas = visitas.filter(v => v.fecha >= fechaLimite);
                     
-                    // Agregar botones de copiar para reporte semanal
                     if(visitasFiltradas.length > 0) {
                         contBotones.innerHTML = `
                             <button class="btn btn-primary" onclick="Reportes.copiarReporteVisitas()">📋 Copiar Reporte de Visitas</button>
@@ -1777,6 +1992,11 @@ ${semaforoTexto}
                         fechaSurtidoTexto = `<br><small>📅 Surtido GOES: ${v.fechaSurtidoGOES}</small>`;
                     }
                     
+                    let verifTexto = '';
+                    if(v.tipoSucursal === 'Farmacia' && v.verificacionMedicamentos && v.verificacionMedicamentos.length > 0) {
+                        verifTexto = `<br><small>🔍 Verificación: ${v.verificacionMedicamentos.length} medicamento(s)</small>`;
+                    }
+                    
                     html += `
                         <div style="background:var(--primary-light); padding:10px; border-radius:8px; margin-bottom:8px;">
                             <strong>${v.nombreSucursal}</strong><br>
@@ -1784,11 +2004,11 @@ ${semaforoTexto}
                             <small>GOES: ${v.medicamentosGoes && v.medicamentosGoes.length > 0 ? v.medicamentosGoes.join(', ') : 'Ninguno'}</small><br>
                             <small>Anaquel: ${v.medicamentosAnaquel && v.medicamentosAnaquel.length > 0 ? v.medicamentosAnaquel.join(', ') : 'Ninguno'}</small>
                             ${fechaSurtidoTexto}
+                            ${verifTexto}
                         </div>
                     `;
                 });
 
-                // Medicamentos GOES reportados
                 const medsGoesMap = {};
                 visitas.forEach(v => {
                     if(v.medicamentosGoes) {
@@ -1811,7 +2031,6 @@ ${semaforoTexto}
                     });
                 }
 
-                // Medicamentos Anaquel reportados
                 const medsAnaquelMap = {};
                 visitas.forEach(v => {
                     if(v.medicamentosAnaquel) {
@@ -1846,7 +2065,6 @@ ${semaforoTexto}
                         html += `<h4 style="margin:15px 0 10px;">${s.nombre}</h4>`;
                         html += `<p style="margin-bottom:5px;"><strong>Visitas:</strong> ${visitasSucursal.length}</p>`;
                         
-                        // Medicamentos GOES
                         const medsGoesMap = {};
                         visitasSucursal.forEach(v => {
                             if(v.medicamentosGoes) {
@@ -1866,7 +2084,6 @@ ${semaforoTexto}
                             });
                         }
                         
-                        // Medicamentos Anaquel
                         const medsAnaquelMap = {};
                         visitasSucursal.forEach(v => {
                             if(v.medicamentosAnaquel) {
@@ -1885,6 +2102,32 @@ ${semaforoTexto}
                                 </div>`;
                             });
                         }
+
+                        // 🔹 Mostrar verificaciones en reporte por sucursal
+                        const verifTotal = {};
+                        visitasSucursal.forEach(v => {
+                            if(v.verificacionMedicamentos) {
+                                v.verificacionMedicamentos.forEach(vm => {
+                                    if(!verifTotal[vm.nombre]) verifTotal[vm.nombre] = { erp: 0, fisico: 0, diff: 0, count: 0 };
+                                    verifTotal[vm.nombre].erp += parseInt(vm.cantidadERP) || 0;
+                                    verifTotal[vm.nombre].fisico += parseInt(vm.cantidadFisico) || 0;
+                                    verifTotal[vm.nombre].diff += parseInt(vm.diferencia) || 0;
+                                    verifTotal[vm.nombre].count++;
+                                });
+                            }
+                        });
+
+                        if(Object.keys(verifTotal).length > 0) {
+                            html += '<p style="margin:10px 0 5px;"><strong>🔍 Verificaciones:</strong></p>';
+                            Object.keys(verifTotal).forEach(m => {
+                                const v = verifTotal[m];
+                                const color = v.diff < 0 ? 'var(--danger)' : v.diff > 0 ? 'var(--success)' : 'var(--text-sec)';
+                                html += `<div style="background:white; padding:8px; border-radius:6px; margin-bottom:5px; border-left:3px solid ${color};">
+                                    <strong>${m}</strong> <small>(${v.count}x verificada)</small><br>
+                                    <small>ERP: ${v.erp} | Físico: ${v.fisico} | Diff: ${v.diff}</small>
+                                </div>`;
+                            });
+                        }
                     }
                 });
 
@@ -1895,154 +2138,151 @@ ${semaforoTexto}
                 cont.innerHTML = html;
             },
             copiarReporteVisitas: () => {
-                    const visitas = DB.get('visitas') || [];
-                    const hace7Dias = new Date();
-                    hace7Dias.setDate(hace7Dias.getDate() - 7);
-                    const fechaLimite = hace7Dias.toISOString().split('T')[0];
-                    const visitasSemana = visitas.filter(v => v.fecha >= fechaLimite);
+                const visitas = DB.get('visitas') || [];
+                const hace7Dias = new Date();
+                hace7Dias.setDate(hace7Dias.getDate() - 7);
+                const fechaLimite = hace7Dias.toISOString().split('T')[0];
+                const visitasSemana = visitas.filter(v => v.fecha >= fechaLimite);
 
-                    if(visitasSemana.length === 0) {
-                        UI.toast('No hay visitas esta semana');
-                        return;
-                    }
+                if(visitasSemana.length === 0) {
+                    UI.toast('No hay visitas esta semana');
+                    return;
+                }
 
-                    let reporte = `📊 *REPORTE SEMANAL DE VISITAS*
+                let reporte = `📊 *REPORTE SEMANAL DE VISITAS*
 Período: ${fechaLimite} al ${new Date().toISOString().split('T')[0]}
 Total de visitas: ${visitasSemana.length}
 
 ━━━━━━━━━━━━━━
 
-`;                    // Agrupar por sucursal
-                    const sucursalesMap = {};
-                    visitasSemana.forEach(v => {
-                        if(!sucursalesMap[v.nombreSucursal]) {
-                            sucursalesMap[v.nombreSucursal] = {
-                                tipo: v.tipoSucursal,
-                                visitas: []
-                            };
-                        }
-                        sucursalesMap[v.nombreSucursal].visitas.push(v);
-                    });
-
-                    Object.keys(sucursalesMap).forEach(nombre => {
-                        const data = sucursalesMap[nombre];
-                        reporte += `*${nombre}* (${data.tipo})
-                • Total de visitas: ${data.visitas.length}
-
-                `;
-                        
-                        // Listar cada visita con su observación
-                        data.visitas.forEach((v, idx) => {
-                            const obs = v.observaciones && v.observaciones.trim() !== '' 
-                                ? v.observaciones 
-                                : 'Sin observaciones';
-                            reporte += `  ${idx + 1}. ${v.fecha} ${v.hora} - ${v.encargado || 'N/A'}
-                     Obs: ${obs}
-
-                `;
-                        });
-                        
-                        reporte += `\n`;
-                    });
-
-                    reporte += `━━━━━━━━━━━━━━
-                ✅ Reporte generado el ${new Date().toLocaleString('es-MX')}`;
-
-                    navigator.clipboard.writeText(reporte).then(() => {
-                        UI.toast('✅ Reporte de visitas copiado');
-                    }).catch(() => {
-                        const textArea = document.createElement('textarea');
-                        textArea.value = reporte;
-                        textArea.style.cssText = 'position:fixed;left:-9999px;';
-                        document.body.appendChild(textArea);
-                        textArea.select();
-                        document.execCommand('copy');
-                        document.body.removeChild(textArea);
-                        UI.toast('✅ Reporte de visitas copiado');
-                    });
-                },
-                copiarReporteMedicamentos: () => {
-                    const visitas = DB.get('visitas') || [];
-                    const hace7Dias = new Date();
-                    hace7Dias.setDate(hace7Dias.getDate() - 7);
-                    const fechaLimite = hace7Dias.toISOString().split('T')[0];
-                    const visitasSemana = visitas.filter(v => v.fecha >= fechaLimite);
-
-                    if(visitasSemana.length === 0) {
-                        UI.toast('No hay visitas esta semana');
-                        return;
+`;
+                const sucursalesMap = {};
+                visitasSemana.forEach(v => {
+                    if(!sucursalesMap[v.nombreSucursal]) {
+                        sucursalesMap[v.nombreSucursal] = {
+                            tipo: v.tipoSucursal,
+                            visitas: []
+                        };
                     }
+                    sucursalesMap[v.nombreSucursal].visitas.push(v);
+                });
 
-                    let reporte = `💊 *REPORTE SEMANAL DE MEDICAMENTOS FALTANTES*
+                Object.keys(sucursalesMap).forEach(nombre => {
+                    const data = sucursalesMap[nombre];
+                    reporte += `*${nombre}* (${data.tipo})
+• Total de visitas: ${data.visitas.length}
+
+`;
+                    
+                    data.visitas.forEach((v, idx) => {
+                        const obs = v.observaciones && v.observaciones.trim() !== '' 
+                            ? v.observaciones 
+                            : 'Sin observaciones';
+                        reporte += `  ${idx + 1}. ${v.fecha} ${v.hora} - ${v.encargado || 'N/A'}
+     Obs: ${obs}
+
+`;
+                    });
+                    
+                    reporte += `\n`;
+                });
+
+                reporte += `━━━━━━━━━━━━━━
+✅ Reporte generado el ${new Date().toLocaleString('es-MX')}`;
+
+                navigator.clipboard.writeText(reporte).then(() => {
+                    UI.toast('✅ Reporte de visitas copiado');
+                }).catch(() => {
+                    const textArea = document.createElement('textarea');
+                    textArea.value = reporte;
+                    textArea.style.cssText = 'position:fixed;left:-9999px;';
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    UI.toast('✅ Reporte de visitas copiado');
+                });
+            },
+            copiarReporteMedicamentos: () => {
+                const visitas = DB.get('visitas') || [];
+                const hace7Dias = new Date();
+                hace7Dias.setDate(hace7Dias.getDate() - 7);
+                const fechaLimite = hace7Dias.toISOString().split('T')[0];
+                const visitasSemana = visitas.filter(v => v.fecha >= fechaLimite);
+
+                if(visitasSemana.length === 0) {
+                    UI.toast('No hay visitas esta semana');
+                    return;
+                }
+
+                let reporte = `💊 *REPORTE SEMANAL DE MEDICAMENTOS FALTANTES*
 Período: ${fechaLimite} al ${new Date().toISOString().split('T')[0]}
 
 ━━━━━━━━━━━━━━
 
 `;
 
-                    // Agrupar medicamentos GOES y Anaquel por sucursal
-                    const medsPorSucursal = {};
-                    visitasSemana.forEach(v => {
-                        if(!medsPorSucursal[v.nombreSucursal]) {
-                            medsPorSucursal[v.nombreSucursal] = {
-                                goes: new Set(),
-                                anaquel: new Set()
-                            };
+                const medsPorSucursal = {};
+                visitasSemana.forEach(v => {
+                    if(!medsPorSucursal[v.nombreSucursal]) {
+                        medsPorSucursal[v.nombreSucursal] = {
+                            goes: new Set(),
+                            anaquel: new Set()
+                        };
+                    }
+                    
+                    if(v.medicamentosGoes && v.medicamentosGoes.length > 0) {
+                        v.medicamentosGoes.forEach(m => medsPorSucursal[v.nombreSucursal].goes.add(m));
+                    }
+                    
+                    if(v.medicamentosAnaquel && v.medicamentosAnaquel.length > 0) {
+                        v.medicamentosAnaquel.forEach(m => medsPorSucursal[v.nombreSucursal].anaquel.add(m));
+                    }
+                });
+
+                Object.keys(medsPorSucursal).forEach(sucursal => {
+                    const meds = medsPorSucursal[sucursal];
+                    const tieneGoes = meds.goes.size > 0;
+                    const tieneAnaquel = meds.anaquel.size > 0;
+                    
+                    if(tieneGoes || tieneAnaquel) {
+                        reporte += `*${sucursal}:*\n`;
+                        
+                        if(tieneGoes) {
+                            reporte += `GOES:\n`;
+                            meds.goes.forEach(med => {
+                                reporte += `• ${med}\n`;
+                            });
                         }
                         
-                        if(v.medicamentosGoes && v.medicamentosGoes.length > 0) {
-                            v.medicamentosGoes.forEach(m => medsPorSucursal[v.nombreSucursal].goes.add(m));
+                        if(tieneAnaquel) {
+                            reporte += `Anaquel:\n`;
+                            meds.anaquel.forEach(med => {
+                                reporte += `• ${med}\n`;
+                            });
                         }
                         
-                        if(v.medicamentosAnaquel && v.medicamentosAnaquel.length > 0) {
-                            v.medicamentosAnaquel.forEach(m => medsPorSucursal[v.nombreSucursal].anaquel.add(m));
-                        }
-                    });
+                        reporte += `\n`;
+                    }
+                });
 
-                    // Generar reporte por sucursal
-                    Object.keys(medsPorSucursal).forEach(sucursal => {
-                        const meds = medsPorSucursal[sucursal];
-                        const tieneGoes = meds.goes.size > 0;
-                        const tieneAnaquel = meds.anaquel.size > 0;
-                        
-                        if(tieneGoes || tieneAnaquel) {
-                            reporte += `*${sucursal}:*\n`;
-                            
-                            if(tieneGoes) {
-                                reporte += `GOES:\n`;
-                                meds.goes.forEach(med => {
-                                    reporte += `• ${med}\n`;
-                                });
-                            }
-                            
-                            if(tieneAnaquel) {
-                                reporte += `Anaquel:\n`;
-                                meds.anaquel.forEach(med => {
-                                    reporte += `• ${med}\n`;
-                                });
-                            }
-                            
-                            reporte += `\n`;
-                        }
-                    });
+                reporte += `━━━━━━━━━━━━━━
+✅ Reporte generado el ${new Date().toLocaleString('es-MX')}`;
 
-                    reporte += `━━━━━━━━━━━━━━
-                ✅ Reporte generado el ${new Date().toLocaleString('es-MX')}`;
-
-                    navigator.clipboard.writeText(reporte).then(() => {
-                        UI.toast('✅ Reporte de medicamentos copiado');
-                    }).catch(() => {
-                        const textArea = document.createElement('textarea');
-                        textArea.value = reporte;
-                        textArea.style.cssText = 'position:fixed;left:-9999px;';
-                        document.body.appendChild(textArea);
-                        textArea.select();
-                        document.execCommand('copy');
-                        document.body.removeChild(textArea);
-                        UI.toast('✅ Reporte de medicamentos copiado');
-                    });
-                },
-                        copiarReporteIncidencias: () => {
+                navigator.clipboard.writeText(reporte).then(() => {
+                    UI.toast('✅ Reporte de medicamentos copiado');
+                }).catch(() => {
+                    const textArea = document.createElement('textarea');
+                    textArea.value = reporte;
+                    textArea.style.cssText = 'position:fixed;left:-9999px;';
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    UI.toast('✅ Reporte de medicamentos copiado');
+                });
+            },
+            copiarReporteIncidencias: () => {
                 const visitas = DB.get('visitas') || [];
                 const hace7Dias = new Date();
                 hace7Dias.setDate(hace7Dias.getDate() - 7);
@@ -2062,7 +2302,6 @@ Total de visitas: ${visitasSemana.length}
 
 `;
 
-                // Agrupar por sucursal
                 const sucursalesMap = {};
                 visitasSemana.forEach(v => {
                     if(!sucursalesMap[v.nombreSucursal]) {
@@ -2072,7 +2311,8 @@ Total de visitas: ${visitasSemana.length}
                             observaciones: [],
                             medsGoes: new Set(),
                             medsAnaquel: new Set(),
-                            fechaSurtido: null
+                            fechaSurtido: null,
+                            verificaciones: []
                         };
                     }
                     
@@ -2099,12 +2339,21 @@ Total de visitas: ${visitasSemana.length}
                             sucData.fechaSurtido = v.fechaSurtidoGOES;
                         }
                     }
+                    
+                    // 🔹 Acumular verificaciones
+                    if(v.verificacionMedicamentos && v.verificacionMedicamentos.length > 0) {
+                        v.verificacionMedicamentos.forEach(vm => {
+                            sucData.verificaciones.push({
+                                fecha: v.fecha,
+                                ...vm
+                            });
+                        });
+                    }
                 });
 
                 Object.keys(sucursalesMap).forEach(nombre => {
                     const data = sucursalesMap[nombre];
-                    reporte += `*${nombre}* (${data.tipo})
-`;
+                    reporte += `*${nombre}* (${data.tipo})\n`;
                     
                     if(data.observaciones.length > 0) {
                         reporte += `Observaciones:\n`;
@@ -2133,6 +2382,25 @@ Total de visitas: ${visitasSemana.length}
                     
                     reporte += `\n`;
                 });
+
+                // 🔹 Agregar verificaciones de medicamentos al final del reporte
+                const visitasConVerif = visitasSemana.filter(v => v.verificacionMedicamentos && v.verificacionMedicamentos.length > 0);
+
+                if(visitasConVerif.length > 0) {
+                    reporte += `━━━━━━━━━━━━━━\n\n`;
+                    reporte += `🔍 *VERIFICACIONES DE MEDICAMENTOS:*\n\n`;
+                    
+                    visitasConVerif.forEach(v => {
+                        reporte += `*${v.nombreSucursal}* (${v.fecha})\n`;
+                        v.verificacionMedicamentos.forEach(med => {
+                            const diff = parseInt(med.diferencia);
+                            const estado = diff < 0 ? 'FALTANTE' : diff > 0 ? 'SOBRANTE' : 'OK';
+                            reporte += `  • ${med.nombre}: ERP ${med.cantidadERP} | Físico ${med.cantidadFisico} | Diff ${med.diferencia} (${estado})\n`;
+                            if(med.observacion) reporte += `    Obs: ${med.observacion}\n`;
+                        });
+                        reporte += `\n`;
+                    });
+                }
 
                 reporte += `━━━━━━━━━━━━━━
 ✅ Informe generado el ${new Date().toLocaleString('es-MX')}`;
@@ -2168,7 +2436,6 @@ Total de visitas: ${visitasSemana.length}
                 const c = DB.get('config');
                 c.visitador = document.getElementById('cfg-nombre').value.trim();
                 c.codigo = document.getElementById('cfg-codigo').value.trim();
-                // Mantener ultimaJornada si ya existe
                 if(!c.ultimaJornada) c.ultimaJornada = null;
                 DB.set('config', c);
                 UI.toast('Configuración guardada');
